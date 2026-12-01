@@ -170,6 +170,44 @@ TEST(htn_replanning, the_tasks_left_of_a_plan)
   EXPECT_EQ(plansys2::remaining_task_network(plansys2_msgs::msg::Plan(), {}), "");
 }
 
+TEST(htn_replanning, the_state_before_the_actions_under_way)
+{
+  auto change = [](const std::string & fact, uint8_t modifier, double before, double after) {
+      plansys2::FactChange c;
+      c.fact = plansys2::Function(fact);
+      c.modifier_type = modifier;
+      c.value_before = before;
+      c.value_after = after;
+      return c;
+    };
+  plansys2::FactChange added;
+  added.fact = plansys2::Predicate("(robot_at tiago kitchen)");
+  added.existed_before = false;
+  plansys2::FactChange deleted;
+  deleted.fact = plansys2::Predicate("(robot_at tiago hall)");
+  deleted.existed_before = true;
+
+  std::vector<plansys2::Predicate> predicates = {plansys2::Predicate("(robot_at tiago kitchen)")};
+  std::vector<plansys2::Function> functions = {
+    plansys2::Function("(= (battery tiago) 70)"), plansys2::Function("(= (speed tiago) 2)")};
+  // Facts and what was added to a fluent go back, whatever else changed it since: the battery
+  // went from 90 to 80 by the action, and to 70 by itself
+  EXPECT_TRUE(
+    plansys2::undo_in_state(
+      {deleted, added, change("(battery tiago)", plansys2_msgs::msg::Node::DECREASE, 90, 80),
+        change("(speed tiago)", plansys2_msgs::msg::Node::ASSIGN, 1, 2)}, predicates, functions));
+  ASSERT_EQ(predicates.size(), 1u);
+  EXPECT_EQ(parser::pddl::toString(predicates[0]), "(robot_at tiago hall)");
+  EXPECT_DOUBLE_EQ(functions[0].value, 80.0);
+  EXPECT_DOUBLE_EQ(functions[1].value, 1.0);
+  // A fluent assigned, and changed by something else since: what it was cannot be told
+  functions[1].value = 3.0;
+  EXPECT_FALSE(
+    plansys2::undo_in_state(
+      {change("(speed tiago)", plansys2_msgs::msg::Node::ASSIGN, 1, 2)}, predicates, functions));
+  EXPECT_DOUBLE_EQ(functions[1].value, 3.0);
+}
+
 TEST(htn_replanning, the_task_network_of_a_problem)
 {
   EXPECT_EQ(
@@ -214,6 +252,20 @@ TEST(htn_bt_builder, on_a_replan_the_methods_applied_at_the_start_are_checked_th
   other.initialize();
   other.set_initial_state({}, {});
   EXPECT_EQ(count(other.get_tree(two_tasks()), "<CheckMethodPrecondition"), 2u);
+}
+
+TEST(htn_bt_builder, an_action_done_before_the_plan_arrived_is_not_in_the_tree)
+{
+  plansys2::HTNBTBuilder builder;
+  builder.initialize();
+  builder.set_initial_state({plansys2::Predicate("(free tiago)")}, {});
+  builder.set_done_items({0});
+  const std::string tree = builder.get_tree(two_tasks());
+  // The pick of the cup is done: not executed, and the others still wait for it by its id
+  EXPECT_EQ(count(tree, "<ExecuteAction action=\"(pick tiago cup kitchen):0\""), 0u) << tree;
+  EXPECT_EQ(count(tree, "<AlwaysSuccess name=\"(pick tiago cup kitchen):0\""), 1u) << tree;
+  EXPECT_EQ(count(tree, "<WaitAction action=\"(pick tiago cup kitchen):0\""), 1u) << tree;
+  EXPECT_EQ(count(tree, "<ExecuteAction"), 3u) << tree;
 }
 
 TEST(htn_bt_builder, a_method_applied_as_an_action_ends_waits_for_it)
@@ -480,6 +532,19 @@ struct House
     return result ? std::optional<int8_t>(result->result) : std::nullopt;
   }
 
+  // Waits for an event of an action in the trace
+  bool saw(uint8_t type, const std::string & action)
+  {
+    return plansys2::testing::wait_for(
+      [&]() {
+        std::lock_guard<std::mutex> lock(trace_mutex);
+        return std::any_of(
+          trace.begin(), trace.end(), [&](const Event & e) {
+            return e.type == type && e.action == action;
+          });
+      }, 10s);
+  }
+
   std::vector<Event> events()
   {
     plansys2::testing::wait_for(
@@ -574,6 +639,88 @@ TEST(htn_execution, a_new_plan_keeps_the_action_that_goes_on)
     EXPECT_TRUE(
       house.problem_client->existPredicate(
         parser::pddl::fromStringPredicate("(item_at cup bedroom)")));
+  }
+  plansys2::drain_ros(200ms);
+}
+
+TEST(htn_execution, a_new_plan_does_not_do_again_the_action_that_ended_meanwhile)
+{
+  {
+    // Moving takes half a second, and the robot leaves where it was as it starts
+    House house("HTNBTBuilder", "house_timed.hddl", 25);
+    ASSERT_TRUE(house.active());
+    auto plan = house_plan();
+    for (size_t i = 0; i < plan.items.size(); ++i) {
+      plan.items[i].time = 2.0f * static_cast<float>(i);
+      plan.items[i].duration = plan.items[i].action.rfind("(move", 0) == 0 ? 1.0f : 0.0f;
+    }
+    for (auto & task : plan.tasks) {
+      task.applied = 2.0 * task.applied + 0.5;
+    }
+    ASSERT_TRUE(house.executor_client->start_plan_execution(plan));
+    // A new plan that starts with the first move, as one planned from the replanning problem
+    // while it ran would: its problem was read then, and it arrives when the move has ended
+    ASSERT_TRUE(house.saw(Event::START, "(move tiago hall kitchen):0"));
+    plan.stamp = house.executor_node->now();
+    ASSERT_TRUE(house.saw(Event::END, "(move tiago hall kitchen):0"));
+    ASSERT_TRUE(house.executor_client->start_plan_execution(plan));
+    ASSERT_TRUE(
+      plansys2::testing::wait_for(
+        [&]() {return !house.executor_client->execute_and_check_plan();}, 40s));
+    auto result = house.executor_client->getResult();
+    ASSERT_TRUE(result.has_value());
+    EXPECT_EQ(result->result, Result::SUCCESS);
+    // The move that was done counts as done in the new plan, with the tasks still on their
+    // actions; the plan goes to the kitchen once more later, and that one is done
+    size_t first = 0, to_kitchen = 0;
+    bool said = false;
+    for (const auto & event : house.events()) {
+      EXPECT_NE(event.type, Event::FAILURE) << event.action << ": " << event.detail;
+      said = said || (event.type == Event::REPLAN &&
+        event.detail.find("done meanwhile: (move tiago hall kitchen):0") != std::string::npos);
+      if (event.type == Event::START) {
+        first += event.action == "(move tiago hall kitchen):0";
+        to_kitchen += event.action.rfind("(move tiago hall kitchen):", 0) == 0;
+      }
+    }
+    EXPECT_TRUE(said);
+    EXPECT_EQ(first, 1u);
+    EXPECT_EQ(to_kitchen, 2u);
+    EXPECT_TRUE(
+      house.problem_client->existPredicate(
+        parser::pddl::fromStringPredicate("(item_at cup bedroom)")));
+    EXPECT_TRUE(
+      house.problem_client->existPredicate(
+        parser::pddl::fromStringPredicate("(item_at book kitchen)")));
+  }
+  plansys2::drain_ros(200ms);
+}
+
+TEST(htn_execution, a_new_plan_made_for_a_world_that_is_gone_is_not_run)
+{
+  {
+    House house("HTNBTBuilder", "house_timed.hddl", 25);
+    ASSERT_TRUE(house.active());
+    auto plan = house_plan();
+    ASSERT_TRUE(house.executor_client->start_plan_execution(plan));
+    // Its problem was read while the first move ran. When it arrives the second move, which
+    // the planner did not see start, has ended too: the robot is not where the plan has it
+    ASSERT_TRUE(house.saw(Event::START, "(move tiago hall kitchen):0"));
+    plan.stamp = house.executor_node->now();
+    ASSERT_TRUE(house.saw(Event::END, "(move tiago kitchen hall):1000"));
+    ASSERT_TRUE(house.executor_client->start_plan_execution(plan));
+    ASSERT_TRUE(
+      plansys2::testing::wait_for(
+        [&]() {return !house.executor_client->execute_and_check_plan();}, 20s));
+    auto result = house.executor_client->getResult();
+    ASSERT_TRUE(result.has_value());
+    EXPECT_EQ(result->result, Result::FAILURE);
+    // Nothing of the new plan started
+    bool replaced = false;
+    for (const auto & event : house.events()) {
+      replaced = replaced || event.type == Event::REPLAN;
+      EXPECT_FALSE(replaced && event.type == Event::START) << event.action;
+    }
   }
   plansys2::drain_ros(200ms);
 }

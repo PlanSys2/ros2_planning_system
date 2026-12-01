@@ -78,7 +78,8 @@ ApplyAtEndEffect::tick()
     {
       problem_client_->setContinuousEffect(action, plansys2_msgs::msg::Tree(), false);
     }
-    if (!plansys2::apply(effect, problem_client_, 0)) {
+    info.done_end_changes.clear();
+    if (!plansys2::apply(effect, problem_client_, info.done_end_changes)) {
       info.execution_error_info = "Error applying at end effects";
       if (trace_) {
         trace_->event(ExecutionTrace::Event::FAILURE, action, "its at end effects cannot apply");
@@ -91,6 +92,7 @@ ApplyAtEndEffect::tick()
       trace_->event(
         ExecutionTrace::Event::END, action, "", info.plan_item.time + info.plan_item.duration);
     }
+    info.done_start_changes = info.at_start_changes;
     info.at_start_changes.clear();
     auto now = node_ ? node_->now() : rclcpp::Clock(RCL_ROS_TIME).now();
     info.at_end_effects_applied_time = now;

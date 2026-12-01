@@ -155,6 +155,11 @@ std::string HTNBTBuilder::waits_xml(const std::vector<size_t> & items, int depth
 
 std::string HTNBTBuilder::action_xml(size_t item, int depth) const
 {
+  if (done_items_.count(item) > 0) {
+    // Done before this plan arrived: it is in the plan, not in the tree
+    return add_tabs(depth) + "<AlwaysSuccess name=\"" +
+           escaped(to_action_id(plan_.items[item], action_time_precision_)) + "\"/>\n";
+  }
   std::string text = bt_action_;
   replace(text, "ACTION_ID", escaped(to_action_id(plan_.items[item], action_time_precision_)));
   std::string waits = waits_xml(waits_[item], 1);

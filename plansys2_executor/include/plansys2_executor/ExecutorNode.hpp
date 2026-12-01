@@ -22,6 +22,7 @@
 #include <utility>
 #include <optional>
 #include <map>
+#include <set>
 #include <tuple>
 #include <atomic>
 #include <list>
@@ -97,7 +98,22 @@ struct PlanRuntineInfo
   // When the plan started in the time of the constraints: a plan replaced while running goes on
   // with the history and the times of the first one
   double constraints_offset = 0.0;
+  // A plan that replaces another: its actions (indices of its items) that ended while it was
+  // computed. They count as done
+  std::set<size_t> done_items;
 };
+
+/**
+ * @brief Take back changes in a state, the latest first: the state as it was before them.
+ *
+ * A fact added or deleted and an increase or a decrease are taken back whatever else changed
+ * since. An assignment only if the fluent still has the value it was given.
+ *
+ * @return Whether every change was taken back: the state is exactly the one before them.
+ */
+bool undo_in_state(
+  const std::vector<FactChange> & changes, std::vector<plansys2::Predicate> & predicates,
+  std::vector<plansys2::Function> & functions);
 
 /**
  * @class plansys2::ExecutorNode
@@ -362,6 +378,10 @@ protected:
    * @param[in] previous_action_map The actions of the previous plan.
    * @return The actions taken out, with their new ids and the information of when they ran.
    */
+  /// @brief The actions that ended while a hierarchical plan was computed, and the item of
+  /// that plan each one is. Throws if the plan is stale: something ended that it does not
+  /// start with.
+  std::map<std::string, size_t> done_meanwhile(const PlanRuntineInfo & runtime_info);
   std::vector<std::pair<std::string, ActionExecutionInfo>> skip_finished_actions(
     PlanRuntineInfo & runtime_info,
     const std::map<std::string, ActionExecutionInfo> & previous_action_map);
@@ -503,6 +523,8 @@ protected:
   std::vector<plansys2_msgs::msg::Tree> ordered_sub_goals_snapshot_;
   // What the at start effects of the running actions changed
   std::vector<FactChange> running_changes_snapshot_;
+  // When each replanning problem of the running plan was served
+  std::vector<rclcpp::Time> replanning_served_;
 
   void update_snapshot();
 

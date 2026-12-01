@@ -436,6 +436,10 @@ struct ActionExecutionInfo
   rclcpp::Time at_end_effects_applied_time;
   // What the at start effects changed, to take it back if the action does not end
   std::vector<plansys2::FactChange> at_start_changes;
+  // Once it has ended, what its at start and its at end effects changed: a plan computed while
+  // it ran starts from the state before them
+  std::vector<plansys2::FactChange> done_start_changes;
+  std::vector<plansys2::FactChange> done_end_changes;
   ActionVariant action_info;
   std::string execution_error_info;
   double duration = 0.0;
