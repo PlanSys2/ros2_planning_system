@@ -155,6 +155,7 @@ void HTNBTBuilder::order_what_interferes()
   before_start_.assign(n, "");
   before_end_.assign(n, "");
   before_check_.clear();
+  check_facts_.clear();
 
   // What each happening reads and writes: given, from the actions of the executor, or unknown
   Facts unknown;
@@ -231,15 +232,17 @@ void HTNBTBuilder::order_what_interferes()
     }
   }
 
-  // A method applied while an action runs: after its start, before its end
+  // A method applied while an action runs, or between what happens at one time: after that
+  // start, before that end
   for (const auto & task : plan_.tasks) {
     if (!checked_in_tree(task)) {
       continue;
     }
     Facts check = facts_of(parser::pddl::fromString(task.precondition), false);
     check.unknown = reads_derived(check);
+    check_facts_[task.id] = check;
     for (size_t i = 0; i < n; ++i) {
-      if (start_of(i) < task.applied - kSame && end_of(i) > task.applied + kSame) {
+      if (started_before(task, i) && !ended_before(task, i)) {
         if (facts_[i].first.interferes(check)) {
           before_check_[task.id] += add_tabs(1) + "<WaitActionStart action=\"" + id(i) + "\"/>\n";
         }
@@ -249,6 +252,66 @@ void HTNBTBuilder::order_what_interferes()
       }
     }
   }
+}
+
+std::string HTNBTBuilder::stale() const
+{
+  const size_t n = plan_.items.size();
+  auto done = [&](size_t i) {return done_items_.count(i) > 0;};
+  auto started = [&](size_t i) {return done(i) || going_on_items_.count(i) > 0;};
+  auto start_of = [&](size_t i) {return static_cast<double>(plan_.items[i].time);};
+  auto end_of = [&](size_t i) {
+      return static_cast<double>(plan_.items[i].time) + plan_.items[i].duration;
+    };
+  auto id = [&](size_t i) {return to_action_id(plan_.items[i], action_time_precision_);};
+  // Something not started, or not ended, that the plan has before an end that has taken place
+  for (size_t i = 0; i < n; ++i) {
+    if (!done(i)) {
+      continue;
+    }
+    for (size_t j = 0; j < n; ++j) {
+      if (j == i) {
+        continue;
+      }
+      if (!started(j) && start_of(j) < end_of(i) - kSame &&
+        facts_[j].first.interferes(facts_[i].second))
+      {
+        return id(i) + " has ended, and the plan starts " + id(j) + " before that";
+      }
+      if (!done(j) && end_of(j) < end_of(i) - kSame &&
+        facts_[j].second.interferes(facts_[i].second))
+      {
+        return id(i) + " has ended, and the plan ends " + id(j) + " before that";
+      }
+    }
+  }
+  // A method that the plan applies before a start or an end that has taken place
+  for (const auto & [task_id, check] : check_facts_) {
+    const auto & task = *tasks_.at(task_id);
+    for (size_t i = 0; i < n; ++i) {
+      if (started(i) && !started_before(task, i) && check.interferes(facts_[i].first)) {
+        return id(i) + " has started, and the plan applies " + task.method + " to " +
+               task.task + " before that";
+      }
+      if (done(i) && !ended_before(task, i) && check.interferes(facts_[i].second)) {
+        return id(i) + " has ended, and the plan applies " + task.method + " to " +
+               task.task + " before that";
+      }
+    }
+  }
+  // Two that ended in the other order
+  for (size_t a = 0; a < done_order_.size(); ++a) {
+    for (size_t b = a + 1; b < done_order_.size(); ++b) {
+      const size_t first = done_order_[a];
+      const size_t second = done_order_[b];
+      if (first < n && second < n && end_of(second) < end_of(first) - kSame &&
+        facts_[first].second.interferes(facts_[second].second))
+      {
+        return id(first) + " ended before " + id(second) + ", and in the plan it ends after";
+      }
+    }
+  }
+  return "";
 }
 
 std::optional<std::vector<size_t>> HTNBTBuilder::total_order(
@@ -300,10 +363,16 @@ std::vector<size_t> HTNBTBuilder::ended_by(double time, size_t item) const
       before.push_back(j);
     }
   }
+  return last_of(before);
+}
+
+std::vector<size_t> HTNBTBuilder::last_of(const std::vector<size_t> & items) const
+{
+  auto end = [&](size_t j) {return plan_.items[j].time + plan_.items[j].duration;};
   std::vector<size_t> out;
-  for (size_t j : before) {
+  for (size_t j : items) {
     const bool implied = std::any_of(
-      before.begin(), before.end(), [&](size_t k) {
+      items.begin(), items.end(), [&](size_t k) {
         return k != j && plan_.items[k].time + kSame >= end(j) &&
                (plan_.items[k].time > end(j) + kSame || k > j);
       });
@@ -312,6 +381,42 @@ std::vector<size_t> HTNBTBuilder::ended_by(double time, size_t item) const
     }
   }
   return out;
+}
+
+bool HTNBTBuilder::started_before(
+  const plansys2_msgs::msg::PlanTask & task, size_t item) const
+{
+  const double start = plan_.items[item].time;
+  if (start < task.applied - kSame) {
+    return true;
+  }
+  // At that very time: after the method, unless the plan says otherwise
+  const auto & said = task.applied_after_start_of;
+  return start <= task.applied + kSame &&
+         std::find(said.begin(), said.end(), item) != said.end();
+}
+
+bool HTNBTBuilder::ended_before(const plansys2_msgs::msg::PlanTask & task, size_t item) const
+{
+  const double end = static_cast<double>(plan_.items[item].time) + plan_.items[item].duration;
+  if (end < task.applied - kSame) {
+    return true;
+  }
+  // At that very time: before the method if it had started, unless the plan says otherwise
+  const auto & said = task.applied_before_end_of;
+  return end <= task.applied + kSame && started_before(task, item) &&
+         std::find(said.begin(), said.end(), item) == said.end();
+}
+
+std::vector<size_t> HTNBTBuilder::ended_before(const plansys2_msgs::msg::PlanTask & task) const
+{
+  std::vector<size_t> before;
+  for (size_t j = 0; j < plan_.items.size(); ++j) {
+    if (ended_before(task, j)) {
+      before.push_back(j);
+    }
+  }
+  return last_of(before);
 }
 
 std::string HTNBTBuilder::waits_xml(const std::vector<size_t> & items, int depth) const
@@ -367,30 +472,31 @@ bool HTNBTBuilder::checked_in_tree(const plansys2_msgs::msg::PlanTask & task) co
   if (task.precondition.empty()) {
     return false;
   }
-  // On a replan, a method applied before anything of the new plan ends was applied in the
+  // On a replan, a method applied before anything of the new plan starts was applied in the
   // state the planner started from: the one before the actions that go on began, which have
   // changed it since. It is checked there, when the tree is built: not in the tree if it holds
-  return !(ended_by(task.applied, plan_.items.size()).empty() && has_initial_state() &&
-         holds_initially(task.precondition));
+  for (size_t i = 0; i < plan_.items.size(); ++i) {
+    if (started_before(task, i)) {
+      return true;
+    }
+  }
+  return !(has_initial_state() && holds_initially(task.precondition));
 }
 
 std::vector<std::string> HTNBTBuilder::checks_before(size_t item) const
 {
-  // The methods applied before the action starts, and not after it ended (their check waits for
-  // it), whose check is in the tree. Not those applied before an action it waits for starts:
-  // that one waits for them
-  const auto & it = plan_.items[item];
-  const double start = it.time;
-  const double end = it.time + it.duration;
-  double latest = -std::numeric_limits<double>::infinity();
-  for (size_t j : waits_[item]) {
-    latest = std::max(latest, static_cast<double>(plan_.items[j].time));
-  }
+  // The methods applied before the action starts, whose check is in the tree. Not those
+  // applied before an action it waits for starts: that one waits for them
   std::vector<std::string> out;
   for (const auto & task : plan_.tasks) {
-    if (task.applied <= start + kSame && end > task.applied + kSame &&
-      task.applied >= latest - kSame && checked_in_tree(task))
-    {
+    if (started_before(task, item)) {
+      continue;
+    }
+    const bool implied = std::any_of(
+      waits_[item].begin(), waits_[item].end(), [&](size_t j) {
+        return !started_before(task, j);
+      });
+    if (!implied && checked_in_tree(task)) {
       out.push_back(task.id);
     }
   }
@@ -412,7 +518,7 @@ std::string HTNBTBuilder::task_xml(const std::string & id, int depth) const
   std::string out = add_tabs(depth) + "<Sequence name=\"" + escaped(name) + "\">\n";
   if (checked_in_tree(task)) {
     // In the state the plan applied the method in: once what ended by then has ended
-    out += waits_xml(ended_by(task.applied, plan_.items.size()), depth + 1);
+    out += waits_xml(ended_before(task), depth + 1);
     const auto more = before_check_.find(task.id);
     if (more != before_check_.end()) {
       std::istringstream lines(more->second);
@@ -481,6 +587,10 @@ std::string HTNBTBuilder::get_tree(const plansys2_msgs::msg::Plan & current_plan
     checks_[i] = checks_before(i);
   }
   order_what_interferes();
+  if (const std::string why = stale(); !why.empty()) {
+    std::cerr << "HTNBTBuilder: the new plan is stale: " << why << std::endl;
+    return "";
+  }
   return std::string("<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n") +
          add_tabs(1) + "<BehaviorTree ID=\"MainTree\">\n" +
          task_xml(plan_.tasks.front().id, 2) +

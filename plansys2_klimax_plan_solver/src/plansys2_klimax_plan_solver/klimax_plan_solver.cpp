@@ -63,6 +63,7 @@ plansys2_msgs::msg::Plan to_msg(const klimax::SolveResult & result)
     step_of[step.id] = &step;
   }
   std::map<std::string, std::string> ref;  // id in Klimax's plan -> in the message
+  std::map<std::string, uint32_t> index;   // of an action -> its item
   for (size_t i = 0; i < result.sequence.size(); ++i) {
     const klimax::PlanStep & step = *step_of.at(result.sequence[i]);
     plansys2_msgs::msg::PlanItem item;
@@ -77,6 +78,7 @@ plansys2_msgs::msg::Plan to_msg(const klimax::SolveResult & result)
     }
     msg.items.push_back(std::move(item));
     ref[step.id] = "item:" + std::to_string(i);
+    index[step.id] = static_cast<uint32_t>(i);
   }
   for (const auto & step : result.steps_of_plan) {
     if (!step.primitive) {
@@ -116,6 +118,13 @@ plansys2_msgs::msg::Plan to_msg(const klimax::SolveResult & result)
     // between k - 1 and k
     task.applied = result.makespan ? step.applied_at.value_or(0.0) :
       static_cast<double>(step.applied_after) - 0.5;
+    // And where among what happens at that time (plans with times only)
+    for (const auto & id : step.applied_after_start_of) {
+      task.applied_after_start_of.push_back(index.at(id));
+    }
+    for (const auto & id : step.applied_before_end_of) {
+      task.applied_before_end_of.push_back(index.at(id));
+    }
     msg.tasks.push_back(std::move(task));
   }
   msg.has_cost = result.cost.has_value();

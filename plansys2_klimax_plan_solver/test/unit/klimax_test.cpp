@@ -17,6 +17,7 @@
 #include <memory>
 #include <set>
 #include <string>
+#include <vector>
 
 #include "gtest/gtest.h"
 #include "plansys2_core/PackagePaths.hpp"
@@ -105,6 +106,37 @@ TEST(klimax_plan_solver, the_plan_has_its_decomposition)
   EXPECT_EQ(deliver.ordering, (std::vector<uint32_t>{0, 1, 1, 2, 2, 3}));
   EXPECT_NE(deliver.precondition.find("(free tiago)"), std::string::npos) << deliver.precondition;
   EXPECT_EQ(deliver.precondition.find("?"), std::string::npos) << deliver.precondition;
+}
+
+// A method applied at the very time an action starts: the plan says on which side of it
+TEST(klimax_plan_solver, where_a_method_was_applied_among_what_happens_at_once)
+{
+  const std::string domain =
+    "(define (domain d) (:requirements :typing :hierarchy :durative-actions)\n"
+    " (:predicates (light) (seen))\n"
+    " (:task see :parameters ())\n"
+    " (:method by_light :parameters () :task (see)\n"
+    "  :precondition (light) :ordered-subtasks (and (look)))\n"
+    " (:durative-action hold :parameters () :duration (= ?duration 5)\n"
+    "  :condition (and) :effect (and (at start (light)) (at end (not (light)))))\n"
+    " (:durative-action look :parameters () :duration (= ?duration 1)\n"
+    "  :condition (and (over all (light))) :effect (at end (seen))))";
+  const std::string problem =
+    "(define (problem p) (:domain d) (:htn :subtasks (and (hold) (see)))\n"
+    " (:init) (:goal (seen)))";
+  auto plan = make_solver("klimax_ties_node")->getPlan(domain, problem);
+  ASSERT_TRUE(plan);
+  ASSERT_EQ(plan->items.size(), 2u);
+  uint32_t hold = plan->items[0].action == "(hold)" ? 0 : 1;
+  for (const auto & task : plan->tasks) {
+    if (task.method != "by_light") {
+      continue;
+    }
+    // The light is on once it is held, and only then does the method apply
+    EXPECT_NEAR(task.applied, plan->items[hold].time, 1e-6);
+    EXPECT_EQ(task.applied_after_start_of, std::vector<uint32_t>{hold});
+    EXPECT_TRUE(task.applied_before_end_of.empty());
+  }
 }
 
 TEST(klimax_plan_solver, what_it_plans_with)

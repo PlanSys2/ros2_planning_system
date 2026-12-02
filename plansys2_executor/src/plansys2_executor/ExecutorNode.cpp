@@ -547,6 +547,7 @@ ExecutorNode::get_tree_from_plan(
     bt_builder->set_initial_state(initial_state->first, initial_state->second);
   }
   bt_builder->set_done_items(runtime_info.done_items);
+  bt_builder->set_taken_place(runtime_info.going_on_items, runtime_info.done_order);
   bt_builder->set_action_map(runtime_info.action_map);
 
   if (bt_builder_plugin == "STNBTBuilder") {
@@ -977,6 +978,9 @@ ExecutorNode::replan_for_execution_impl(PlanRuntineInfo & runtime_info)
   // must be what was running then, and at the start of the plan. It counts as done
   const auto done = done_meanwhile(runtime_info);
   runtime_info.done_items.clear();
+  runtime_info.going_on_items.clear();
+  runtime_info.done_order.clear();
+  std::set<std::string> going_on_ids;  // in the new plan
   std::string going_on, dropped;
   for (auto & [action_id, info] : *runtime_info.action_map) {
     const bool running = info.action_executor &&
@@ -985,6 +989,9 @@ ExecutorNode::replan_for_execution_impl(PlanRuntineInfo & runtime_info)
       new_ids.count(action_id.substr(0, action_id.find(':')) + ":0") > 0;
     if (running) {
       (goes_on ? going_on : dropped) += " " + action_id;
+    }
+    if (goes_on && info.at_start_effects_applied) {
+      going_on_ids.insert(action_id.substr(0, action_id.find(':')) + ":0");
     }
     if (!goes_on) {
       stop_continuous_effect(action_id, info);
@@ -1073,11 +1080,28 @@ ExecutorNode::replan_for_execution_impl(PlanRuntineInfo & runtime_info)
     }
     create_plan_runtime_info(runtime_info);
     const bool hierarchical = !runtime_info.complete_plan.tasks.empty();
+    std::vector<std::pair<rclcpp::Time, size_t>> ended;
     for (const auto & [action_id, item] : done) {
       runtime_info.done_items.insert(item);
+      ended.emplace_back(previous_action_map.at(action_id).at_end_effects_applied_time, item);
       done_again.emplace_back(
         BTBuilder::to_action_id(runtime_info.complete_plan.items[item], action_time_precision()),
         previous_action_map.at(action_id));
+    }
+    // What has taken place of the new plan, for its builder: the done ones in the order in
+    // which they ended, and the starts of those that go on
+    std::stable_sort(
+      ended.begin(), ended.end(), [](const auto & a, const auto & b) {return a.first < b.first;});
+    for (const auto & [when, item] : ended) {
+      runtime_info.done_order.push_back(item);
+    }
+    for (size_t i = 0; i < runtime_info.complete_plan.items.size(); ++i) {
+      if (runtime_info.done_items.count(i) == 0 && going_on_ids.count(
+          BTBuilder::to_action_id(runtime_info.complete_plan.items[i], action_time_precision())) >
+        0)
+      {
+        runtime_info.going_on_items.insert(i);
+      }
     }
     plan_success = get_tree_from_plan(runtime_info, initial_state, hierarchical);
     // A plan of PDDL that does not hold as it is: without what is done already. Not a

@@ -380,6 +380,133 @@ TEST(htn_bt_builder, what_is_not_known_is_taken_to_interfere)
   EXPECT_EQ(count(tree, "<WaitAction action=\"(move r2 a b):2000\""), 1u) << tree;
 }
 
+// A plan that arrives with some of it done: what has taken place must be where the plan has
+// it, among what interferes with it
+TEST(htn_bt_builder, a_plan_is_stale_if_what_is_done_comes_too_early_for_it)
+{
+  // The move, which the plan ends at 6, has ended and left the dock free
+  const std::pair<Facts, Facts> move = {facts({"at r2 a"}, {"at r2 a"}), facts({}, {"dock free"})};
+  auto tree_of = [&](const Facts & charge_start, const std::string & precondition,
+    const std::set<size_t> & going_on) {
+      plansys2::HTNBTBuilder builder;
+      builder.initialize();
+      builder.set_item_facts({{charge_start, facts({}, {"charging r1"})}, move});
+      builder.set_done_items({1});
+      builder.set_taken_place(going_on, {1});
+      auto plan = two_at_once();
+      plan.tasks[1].precondition = precondition;
+      return builder.get_tree(plan);
+    };
+  // Nothing before that end has to do with it
+  EXPECT_FALSE(tree_of(facts({}, {"charging r1"}), "(charging r1)", {0}).empty());
+  // The charge, which the plan starts before, needs the dock taken: under way it saw it so,
+  // not started it would not
+  EXPECT_FALSE(tree_of(facts({"dock free"}, {"charging r1"}), "(charging r1)", {0}).empty());
+  EXPECT_TRUE(tree_of(facts({"dock free"}, {"charging r1"}), "(charging r1)", {}).empty());
+  // A method that the plan applies at 4, before that end, and reads what it changed
+  EXPECT_TRUE(tree_of(facts({}, {"charging r1"}), "(not (dock free))", {0}).empty());
+
+  // Two that ended in the order opposite to the plan's, and write the same
+  plansys2_msgs::msg::Plan plan;
+  plan.items = {item(0, "(fill tank)", 2.0), item(0, "(drain tank)", 4.0)};
+  plan.tasks = {task("root", "", "", {"item:0", "item:1"})};
+  for (const auto & order : {std::vector<size_t>{0, 1}, std::vector<size_t>{1, 0}}) {
+    plansys2::HTNBTBuilder builder;
+    builder.initialize();
+    builder.set_item_facts(
+      {{facts({}, {}), facts({}, {"full tank"})}, {facts({}, {}), facts({}, {"full tank"})}});
+    builder.set_done_items({0, 1});
+    builder.set_taken_place({}, order);
+    EXPECT_EQ(builder.get_tree(plan).empty(), order.front() == 1u);
+  }
+}
+
+// A method applied at the time an action starts or ends: the plan says on which side
+TEST(htn_bt_builder, a_method_applied_among_what_happens_at_once_is_checked_there)
+{
+  // The light is on once it is held, and the method needs it: applied at 0, after that start
+  plansys2_msgs::msg::Plan plan;
+  plan.items = {item(0, "(hold)", 5.0), item(1, "(look)", 1.0)};
+  plan.tasks = {
+    task("root", "", "", {"item:0", "1"}),
+    task("1", "(see)", "by_light", {"item:1"}, {}, "(light)", 0.0)};
+  const std::vector<std::pair<Facts, Facts>> held = {
+    {facts({}, {"light"}), facts({}, {"light"})}, {facts({}, {}), facts({}, {"seen"})}};
+  auto tree_of = [](const plansys2_msgs::msg::Plan & of,
+    const std::vector<std::pair<Facts, Facts>> & item_facts) {
+      plansys2::HTNBTBuilder builder;
+      builder.initialize();
+      builder.set_item_facts(item_facts);
+      return builder.get_tree(of);
+    };
+  // Not said: before what starts then. Holding waits for the check
+  std::string tree = tree_of(plan, held);
+  EXPECT_EQ(count(tree, "<WaitActionStart"), 0u) << tree;
+  size_t checked = at(tree, "<WaitMethodCheck id=\"1\"");
+  ASSERT_NE(checked, std::string::npos) << tree;
+  EXPECT_LT(checked, at(tree, "<ApplyAtStartEffect action=\"(hold):0\""));
+  // Said: the check waits for that start, and that end for the check
+  plan.tasks[1].applied_after_start_of = {0};
+  tree = tree_of(plan, held);
+  const size_t check = at(tree, "<CheckMethodPrecondition");
+  const size_t started = at(tree, "<WaitActionStart action=\"(hold):0\"");
+  ASSERT_NE(started, std::string::npos) << tree;
+  EXPECT_LT(started, check);
+  EXPECT_EQ(count(tree, "<WaitMethodCheck id=\"1\""), 2u) << tree;  // the end of hold, look
+  checked = at(tree, "<WaitMethodCheck id=\"1\"");
+  EXPECT_GT(checked, at(tree, "<ExecuteAction action=\"(hold):0\""));
+  EXPECT_LT(checked, at(tree, "<ApplyAtEndEffect action=\"(hold):0\""));
+
+  // Dry once heated, at 2, when the rain puts the light out: applied between those two ends
+  plan.items = {item(0, "(heat)", 2.0), item(0, "(rain)", 2.0), item(3, "(look)", 1.0)};
+  plan.tasks = {
+    task("root", "", "", {"item:0", "item:1", "1"}),
+    task("1", "(see)", "by_light", {"item:2"}, {}, "(and (light) (dry))", 2.0)};
+  const std::vector<std::pair<Facts, Facts>> wet = {
+    {facts({}, {}), facts({}, {"dry"})}, {facts({}, {}), facts({}, {"light"})},
+    {facts({}, {}), facts({}, {"seen"})}};
+  // Not said: once both have ended (looking waits for both too)
+  tree = tree_of(plan, wet);
+  EXPECT_EQ(count(tree, "<WaitAction action=\"(heat):0\""), 2u) << tree;
+  EXPECT_EQ(count(tree, "<WaitAction action=\"(rain):0\""), 2u) << tree;
+  // Said: the check waits for the heat only, and the end of the rain for the check
+  plan.tasks[1].applied_before_end_of = {1};
+  tree = tree_of(plan, wet);
+  EXPECT_EQ(count(tree, "<WaitAction action=\"(heat):0\""), 2u) << tree;
+  EXPECT_LT(at(tree, "<WaitAction action=\"(heat):0\""), at(tree, "<CheckMethodPrecondition"));
+  EXPECT_EQ(count(tree, "<WaitAction action=\"(rain):0\""), 1u) << tree;
+  EXPECT_GT(at(tree, "<WaitAction action=\"(rain):0\""), at(tree, "<CheckMethodPrecondition"));
+  checked = at(tree, "<WaitMethodCheck id=\"1\"");
+  ASSERT_NE(checked, std::string::npos) << tree;
+  EXPECT_GT(checked, at(tree, "<ExecuteAction action=\"(rain):0\""));
+  EXPECT_LT(checked, at(tree, "<ApplyAtEndEffect action=\"(rain):0\""));
+}
+
+// An action that lasts nothing at the time a method is applied starts after it, if not said
+TEST(htn_bt_builder, an_action_that_lasts_nothing_when_a_method_is_applied)
+{
+  plansys2_msgs::msg::Plan plan;
+  plan.items = {item(0, "(open)", 2.0), item(2, "(enter)")};
+  plan.tasks = {
+    task("root", "", "", {"item:0", "1"}, {0, 1}),
+    task("1", "(go_in)", "through", {"item:1"}, {}, "(is_open)", 2.0)};
+  plansys2::HTNBTBuilder builder;
+  builder.initialize();
+  std::string tree = builder.get_tree(plan);
+  // The check does not wait for its own action, which waits for it
+  const size_t check = at(tree, "<CheckMethodPrecondition");
+  ASSERT_NE(check, std::string::npos) << tree;
+  EXPECT_EQ(count(tree, "<WaitAction action=\"(enter):2000\""), 0u) << tree;
+  EXPECT_LT(at(tree, "<WaitAction action=\"(open):0\""), check);
+  // Said to come before: the check waits for it
+  plan.tasks = {
+    task("root", "", "", {"item:0", "item:1", "1"}, {0, 1}),
+    task("1", "(go_in)", "through", {}, {}, "(is_open)", 2.0)};
+  plan.tasks[1].applied_after_start_of = {1};
+  tree = builder.get_tree(plan);
+  EXPECT_LT(at(tree, "<WaitAction action=\"(enter):2000\""), at(tree, "<CheckMethodPrecondition"));
+}
+
 TEST(htn_bt_builder, a_method_applied_as_an_action_ends_waits_for_it)
 {
   // The times of the items are float32: 101.011 + 5 is a little later than the time, a double,

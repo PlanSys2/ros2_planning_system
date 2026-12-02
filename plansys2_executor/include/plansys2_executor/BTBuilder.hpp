@@ -318,6 +318,16 @@ public:
   void set_done_items(std::set<size_t> items) {done_items_ = std::move(items);}
 
   /**
+   * @brief Set what else of the plan has taken place already (a replan): the items whose action
+   *        is under way and goes on, and the done items in the order in which they ended.
+   */
+  void set_taken_place(std::set<size_t> going_on, std::vector<size_t> done_order)
+  {
+    going_on_items_ = std::move(going_on);
+    done_order_ = std::move(done_order);
+  }
+
+  /**
    * @brief Set the actions of the plan as the executor has them, by their ids: what each one
    *        requires and does. A builder that orders what interferes needs them.
    */
@@ -341,6 +351,9 @@ public:
 protected:
   // The items of the plan that are already done (a replan)
   std::set<size_t> done_items_;
+  // Those under way that go on, and the done ones in the order in which they ended
+  std::set<size_t> going_on_items_;
+  std::vector<size_t> done_order_;
   // The actions of the plan, if the executor gave them
   std::shared_ptr<std::map<std::string, ActionExecutionInfo>> action_map_;
 

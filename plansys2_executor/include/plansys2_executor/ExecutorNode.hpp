@@ -101,6 +101,10 @@ struct PlanRuntineInfo
   // A plan that replaces another: its actions (indices of its items) that ended while it was
   // computed. They count as done
   std::set<size_t> done_items;
+  // And what else of it has taken place: the items whose action goes on, and the done ones in
+  // the order in which they ended
+  std::set<size_t> going_on_items;
+  std::vector<size_t> done_order;
 };
 
 /**
