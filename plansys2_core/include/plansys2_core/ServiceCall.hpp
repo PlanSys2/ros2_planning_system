@@ -17,6 +17,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <deque>
 #include <memory>
 #include <mutex>
 #include <stdexcept>
@@ -143,6 +144,42 @@ auto guarded_deferred(const rclcpp::Logger & logger, CallbackT callback)
 }
 
 /**
+ * @brief The clients that calls without answer left behind, kept alive for a while.
+ *
+ * A server may wait for the client it answers, in the callback of the service: one that took
+ * the request after its client was gone waits up to 10 s (rmw_fastrtps 9.6.2), and serves
+ * nothing else of its callback group meanwhile. Kept alive, the client gets the late answer at
+ * once, and drops it: its request is no longer pending.
+ *
+ * Not thread safe: its owner locks.
+ */
+class RetiredClients
+{
+public:
+  void add(rclcpp::ClientBase::SharedPtr client)
+  {
+    const auto now = std::chrono::steady_clock::now();
+    while (!retired_.empty() &&
+      (retired_.size() >= kMost || now - retired_.front().second > kKept))
+    {
+      retired_.pop_front();
+    }
+    retired_.emplace_back(std::move(client), now);
+  }
+
+  size_t size() const {return retired_.size();}
+
+  // Longer than a server takes to get to a request it had waiting, in what we have seen
+  static constexpr std::chrono::seconds kKept {30};
+  // A server that never answers leaves one per call: no more than these
+  static constexpr size_t kMost {8};
+
+private:
+  std::deque<std::pair<rclcpp::ClientBase::SharedPtr, std::chrono::steady_clock::time_point>>
+  retired_;
+};
+
+/**
  * @brief Whether a component of PlanSys2 is active, as its clients wait for it.
  *
  * A call of a PlanSys2 client waits until its component is active, however long it takes while
@@ -238,6 +275,7 @@ private:
       }
       // A lost answer: a new client, discovered again (see ServiceClient)
       client_->remove_pending_request(future);
+      retired_.add(client_);
       client_ = node_->create_client<lifecycle_msgs::srv::GetState>(component_ + "/get_state");
     } catch (const std::runtime_error &) {
       // ROS shutting down, or the node gone
@@ -255,6 +293,7 @@ private:
   std::atomic<bool> active_ {false};
   std::mutex mutex_;
   rclcpp::Client<lifecycle_msgs::srv::GetState>::SharedPtr client_;
+  RetiredClients retired_;
 };
 
 /**
@@ -266,6 +305,7 @@ private:
  * same client does not help. With more than one attempt, only for services whose requests may be
  * repeated: queries, and changes that leave the same state when repeated. A call that ends
  * without answer leaves a new client for the next one, whatever its attempts.
+ * The client it replaces is kept for a while (RetiredClients), for the answer that comes late.
  *
  * With an ActiveComponent, a call first waits until the component is active, and its server
  * gone or a call without answer make the next one wait for it again. An answer saying that the
@@ -392,7 +432,9 @@ private:
       return true;
     }
     try {
-      client_ = node_->create_client<ServiceT>(name_);
+      auto renewed = node_->create_client<ServiceT>(name_);
+      retired_.add(client_);
+      client_ = renewed;
     } catch (const std::runtime_error &) {
       return false;  // The node is gone
     }
@@ -406,6 +448,7 @@ private:
   std::shared_ptr<ActiveComponent> active_;
   mutable std::mutex mutex_;
   typename rclcpp::Client<ServiceT>::SharedPtr client_;
+  RetiredClients retired_;
 };
 
 }  // namespace plansys2
