@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <chrono>
 #include <fstream>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -699,17 +700,22 @@ private:
 // planner of HDDL is needed
 struct House
 {
+  // Each action done in so many ticks of 20 ms: the moves in `move_ticks`, or as `ticks` says
   explicit House(
     const std::string & bt_builder = "HTNBTBuilder", const std::string & domain = "house.hddl",
-    int move_ticks = 1)
+    int move_ticks = 1, const std::string & problem = "house_problem.hddl",
+    std::map<std::string, int> ticks = {})
   {
+    if (ticks.empty()) {
+      ticks = {{"move", move_ticks}, {"pick", 1}, {"drop", 1}};
+    }
     const std::string pkg = plansys2::share_path("plansys2_executor").string();
     domain_node = std::make_shared<plansys2::DomainExpertNode>();
     problem_node = std::make_shared<plansys2::ProblemExpertNode>();
     executor_node = std::make_shared<plansys2::ExecutorNode>();
     domain_node->set_parameter({"model_file", pkg + "/pddl/" + domain});
     problem_node->set_parameter({"model_file", pkg + "/pddl/" + domain});
-    problem_node->set_parameter({"problem_file", pkg + "/pddl/house_problem.hddl"});
+    problem_node->set_parameter({"problem_file", pkg + "/pddl/" + problem});
     executor_node->set_parameter({"bt_builder_plugin", bt_builder});
     experts = {domain_node, problem_node, executor_node};
     for (auto & node : experts) {
@@ -722,9 +728,8 @@ struct House
         trace.push_back(*event);
       });
     exe.add_node(listener);
-    for (const std::string action : {"move", "pick", "drop"}) {
-      performers.push_back(
-        std::make_shared<Performer>("htn_" + action, action, action == "move" ? move_ticks : 1));
+    for (const auto & [action, done_in] : ticks) {
+      performers.push_back(std::make_shared<Performer>("htn_" + action, action, done_in));
       exe.add_node(performers.back()->get_node_base_interface());
     }
     spinner = std::make_unique<plansys2::testing::ExecutorThread>(exe);
@@ -830,6 +835,47 @@ TEST(htn_execution, a_plan_runs_by_its_decomposition)
     EXPECT_TRUE(
       house.problem_client->existPredicate(
         parser::pddl::fromStringPredicate("(item_at book kitchen)")));
+  }
+  plansys2::drain_ros(200ms);
+}
+
+// Two robots at once. The plan ends the charge after the move, which clears the way out the
+// charge needs as it ends; the charger is done long before the other robot arrives
+TEST(htn_execution, two_robots_at_once_keep_the_order_of_what_interferes)
+{
+  {
+    House house("HTNBTBuilder", "dock.hddl", 1, "dock_problem.hddl", {{"charge", 1}, {"move", 40}});
+    ASSERT_TRUE(house.active());
+    plansys2_msgs::msg::Plan plan;
+    plan.items = {item(0, "(charge r1 a)", 10), item(2, "(move r2 a b)", 4)};
+    // A method applied at 4, while both run, that needs the robot charging
+    plan.tasks = {
+      task("root", "", "", {"item:0", "item:1", "t"}),
+      task("t", "(report r1)", "while_charging", {}, {}, "(charging r1)", 4.0)};
+    ASSERT_TRUE(house.executor_client->start_plan_execution(plan));
+    // Both under way at once: neither waits for the other to start
+    ASSERT_TRUE(house.saw(Event::START, "(charge r1 a):0"));
+    ASSERT_TRUE(house.saw(Event::START, "(move r2 a b):2000"));
+    EXPECT_FALSE(
+      house.problem_client->existPredicate(parser::pddl::fromStringPredicate("(at r2 b)")));
+    // The charge is not over until the move is: its end waits for the end it depends on
+    EXPECT_FALSE(
+      house.problem_client->existPredicate(parser::pddl::fromStringPredicate("(charged r1)")));
+    ASSERT_TRUE(
+      plansys2::testing::wait_for(
+        [&]() {return !house.executor_client->execute_and_check_plan();}, 30s));
+    auto result = house.executor_client->getResult();
+    ASSERT_TRUE(result.has_value());
+    EXPECT_EQ(result->result, Result::SUCCESS);
+    for (const auto & event : house.events()) {
+      EXPECT_NE(event.type, Event::FAILURE) << event.action << ": " << event.detail;
+    }
+    EXPECT_TRUE(
+      house.problem_client->existPredicate(parser::pddl::fromStringPredicate("(charged r1)")));
+    EXPECT_TRUE(
+      house.problem_client->existPredicate(parser::pddl::fromStringPredicate("(at r2 b)")));
+    EXPECT_FALSE(
+      house.problem_client->existPredicate(parser::pddl::fromStringPredicate("(charging r1)")));
   }
   plansys2::drain_ros(200ms);
 }
