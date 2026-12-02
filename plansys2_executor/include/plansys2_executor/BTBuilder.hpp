@@ -310,6 +310,33 @@ public:
     std::vector<plansys2::Predicate> predicates, std::vector<plansys2::Function> functions);
 
   /**
+   * @brief Set the actions of the plan (indices of its items) that are already done.
+   *
+   * On a replan, an action that was running when the problem of the new plan was read may have
+   * ended when the plan arrives: it is in the plan, and it is not to be done again.
+   */
+  void set_done_items(std::set<size_t> items) {done_items_ = std::move(items);}
+
+  /**
+   * @brief Set what else of the plan has taken place already (a replan): the items whose action
+   *        is under way and goes on, and the done items in the order in which they ended.
+   */
+  void set_taken_place(std::set<size_t> going_on, std::vector<size_t> done_order)
+  {
+    going_on_items_ = std::move(going_on);
+    done_order_ = std::move(done_order);
+  }
+
+  /**
+   * @brief Set the actions of the plan as the executor has them, by their ids: what each one
+   *        requires and does. A builder that orders what interferes needs them.
+   */
+  void set_action_map(std::shared_ptr<std::map<std::string, ActionExecutionInfo>> action_map)
+  {
+    action_map_ = action_map;
+  }
+
+  /**
    * @brief How long ago the problem of the plan was read: its timed facts, written from now,
    *        are this much later in the time of the plan.
    */
@@ -322,6 +349,14 @@ public:
   int get_action_time_precision() const {return action_time_precision_;}
 
 protected:
+  // The items of the plan that are already done (a replan)
+  std::set<size_t> done_items_;
+  // Those under way that go on, and the done ones in the order in which they ended
+  std::set<size_t> going_on_items_;
+  std::vector<size_t> done_order_;
+  // The actions of the plan, if the executor gave them
+  std::shared_ptr<std::map<std::string, ActionExecutionInfo>> action_map_;
+
   // Decimals of the action ids; the executor gives its action_time_precision to initialize
   int action_time_precision_ = 3;
 

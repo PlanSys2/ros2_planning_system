@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <chrono>
 #include <fstream>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -170,6 +171,44 @@ TEST(htn_replanning, the_tasks_left_of_a_plan)
   EXPECT_EQ(plansys2::remaining_task_network(plansys2_msgs::msg::Plan(), {}), "");
 }
 
+TEST(htn_replanning, the_state_before_the_actions_under_way)
+{
+  auto change = [](const std::string & fact, uint8_t modifier, double before, double after) {
+      plansys2::FactChange c;
+      c.fact = plansys2::Function(fact);
+      c.modifier_type = modifier;
+      c.value_before = before;
+      c.value_after = after;
+      return c;
+    };
+  plansys2::FactChange added;
+  added.fact = plansys2::Predicate("(robot_at tiago kitchen)");
+  added.existed_before = false;
+  plansys2::FactChange deleted;
+  deleted.fact = plansys2::Predicate("(robot_at tiago hall)");
+  deleted.existed_before = true;
+
+  std::vector<plansys2::Predicate> predicates = {plansys2::Predicate("(robot_at tiago kitchen)")};
+  std::vector<plansys2::Function> functions = {
+    plansys2::Function("(= (battery tiago) 70)"), plansys2::Function("(= (speed tiago) 2)")};
+  // Facts and what was added to a fluent go back, whatever else changed it since: the battery
+  // went from 90 to 80 by the action, and to 70 by itself
+  EXPECT_TRUE(
+    plansys2::undo_in_state(
+      {deleted, added, change("(battery tiago)", plansys2_msgs::msg::Node::DECREASE, 90, 80),
+        change("(speed tiago)", plansys2_msgs::msg::Node::ASSIGN, 1, 2)}, predicates, functions));
+  ASSERT_EQ(predicates.size(), 1u);
+  EXPECT_EQ(parser::pddl::toString(predicates[0]), "(robot_at tiago hall)");
+  EXPECT_DOUBLE_EQ(functions[0].value, 80.0);
+  EXPECT_DOUBLE_EQ(functions[1].value, 1.0);
+  // A fluent assigned, and changed by something else since: what it was cannot be told
+  functions[1].value = 3.0;
+  EXPECT_FALSE(
+    plansys2::undo_in_state(
+      {change("(speed tiago)", plansys2_msgs::msg::Node::ASSIGN, 1, 2)}, predicates, functions));
+  EXPECT_DOUBLE_EQ(functions[1].value, 3.0);
+}
+
 TEST(htn_replanning, the_task_network_of_a_problem)
 {
   EXPECT_EQ(
@@ -214,6 +253,259 @@ TEST(htn_bt_builder, on_a_replan_the_methods_applied_at_the_start_are_checked_th
   other.initialize();
   other.set_initial_state({}, {});
   EXPECT_EQ(count(other.get_tree(two_tasks()), "<CheckMethodPrecondition"), 2u);
+}
+
+TEST(htn_bt_builder, an_action_done_before_the_plan_arrived_is_not_in_the_tree)
+{
+  plansys2::HTNBTBuilder builder;
+  builder.initialize();
+  builder.set_initial_state({plansys2::Predicate("(free tiago)")}, {});
+  builder.set_done_items({0});
+  const std::string tree = builder.get_tree(two_tasks());
+  // The pick of the cup is done: not executed, and the others still wait for it by its id
+  EXPECT_EQ(count(tree, "<ExecuteAction action=\"(pick tiago cup kitchen):0\""), 0u) << tree;
+  EXPECT_EQ(count(tree, "<AlwaysSuccess name=\"(pick tiago cup kitchen):0\""), 1u) << tree;
+  EXPECT_EQ(count(tree, "<WaitAction action=\"(pick tiago cup kitchen):0\""), 1u) << tree;
+  EXPECT_EQ(count(tree, "<ExecuteAction"), 3u) << tree;
+}
+
+namespace
+{
+
+using Facts = plansys2::HTNBTBuilder::Facts;
+
+Facts facts(const std::set<std::string> & reads, const std::set<std::string> & writes)
+{
+  Facts f;
+  f.reads = reads;
+  f.writes = writes;
+  return f;
+}
+
+// Two robots at once: a charges from 0 to 10, b moves from 2 to 6. One task, not ordered; a
+// method applied at 4, while both run
+plansys2_msgs::msg::Plan two_at_once()
+{
+  plansys2_msgs::msg::Plan plan;
+  plan.items = {item(0, "(charge r1)", 10), item(2, "(move r2 a b)", 4)};
+  plan.tasks = {
+    task("root", "", "", {"item:0", "item:1", "t"}),
+    task("t", "(report)", "m", {}, {}, "(charging r1)", 4.0)};
+  return plan;
+}
+
+// The line of the tree with `what`, and where it is; npos if it is not there
+size_t at(const std::string & tree, const std::string & what) {return tree.find(what);}
+
+}  // namespace
+
+TEST(htn_bt_builder, facts_that_interfere)
+{
+  const Facts moves = facts({"at r2 a"}, {"at r2 a", "at r2 b"});
+  EXPECT_TRUE(moves.interferes(facts({"at r2 b"}, {})));       // reads what it writes
+  EXPECT_TRUE(moves.interferes(facts({}, {"at r2 a"})));       // both write it
+  EXPECT_FALSE(moves.interferes(facts({"at r1 a"}, {"at r1 c"})));  // another robot
+  EXPECT_FALSE(facts({"at r2 a"}, {}).interferes(facts({"at r2 a"}, {})));  // both only read
+  // A fact inside a quantifier is all the facts of its name
+  EXPECT_TRUE(moves.interferes(facts({"at"}, {})));
+  EXPECT_FALSE(moves.interferes(facts({"battery"}, {})));
+  Facts unknown;
+  unknown.unknown = true;
+  EXPECT_TRUE(unknown.interferes(facts({}, {})));
+  // In a condition every fact is read; in an effect, written
+  const auto tree = parser::pddl::fromString("(and (at r2 a) (not (free r2)))");
+  EXPECT_EQ(plansys2::HTNBTBuilder::facts_of(tree, false).reads.count("at r2 a"), 1u);
+  EXPECT_EQ(plansys2::HTNBTBuilder::facts_of(tree, false).reads.count("free r2"), 1u);
+  EXPECT_TRUE(plansys2::HTNBTBuilder::facts_of(tree, false).writes.empty());
+  EXPECT_EQ(plansys2::HTNBTBuilder::facts_of(tree, true).writes.size(), 2u);
+}
+
+TEST(htn_bt_builder, actions_that_overlap_and_do_not_interfere_are_not_ordered)
+{
+  plansys2::HTNBTBuilder builder;
+  builder.initialize();
+  // Each robot its own facts; the method reads none of them
+  builder.set_item_facts(
+    {{facts({}, {"charging r1"}), facts({}, {"charging r1", "battery r1"})},
+      {facts({"at r2 a"}, {"at r2 a"}), facts({}, {"at r2 b"})}});
+  auto plan = two_at_once();
+  plan.tasks[1].precondition = "(ready)";
+  const std::string tree = builder.get_tree(plan);
+  EXPECT_EQ(count(tree, "<WaitActionStart"), 0u) << tree;
+  EXPECT_EQ(count(tree, "<WaitAction "), 0u) << tree;
+  EXPECT_EQ(count(tree, "<WaitMethodCheck"), 0u) << tree;
+}
+
+TEST(htn_bt_builder, happenings_that_interfere_keep_the_order_of_the_plan)
+{
+  plansys2::HTNBTBuilder builder;
+  builder.initialize();
+  // The move ends at 6 leaving the dock free; the charge, which ends at 10, takes it as it
+  // ends: its end waits for the end of the move, however soon the charger is done
+  builder.set_item_facts(
+    {{facts({}, {"charging r1"}), facts({"dock free"}, {"charging r1", "dock free"})},
+      {facts({"at r2 a"}, {"at r2 a"}), facts({}, {"at r2 b", "dock free"})}});
+  auto plan = two_at_once();
+  const std::string tree = builder.get_tree(plan);
+  // In the unit of the charge, before its end
+  const size_t charge = at(tree, "<Sequence name=\"(charge r1):0\"");
+  const size_t move = at(tree, "<Sequence name=\"(move r2 a b):2000\"");
+  ASSERT_NE(charge, std::string::npos) << tree;
+  ASSERT_NE(move, std::string::npos) << tree;
+  const size_t wait = at(tree, "<WaitAction action=\"(move r2 a b):2000\"");
+  ASSERT_NE(wait, std::string::npos) << tree;
+  EXPECT_GT(wait, at(tree, "<ExecuteAction action=\"(charge r1):0\""));
+  EXPECT_LT(wait, at(tree, "<ApplyAtEndEffect action=\"(charge r1):0\""));
+  // The method was applied while the charge ran, and reads what it does: its check waits for
+  // the charge to start, and the charge does not end before the check
+  const size_t check = at(tree, "<CheckMethodPrecondition");
+  const size_t started = at(tree, "<WaitActionStart action=\"(charge r1):0\"");
+  ASSERT_NE(started, std::string::npos) << tree;
+  EXPECT_LT(started, check);
+  const size_t checked = at(tree, "<WaitMethodCheck id=\"t\"");
+  ASSERT_NE(checked, std::string::npos) << tree;
+  EXPECT_GT(checked, at(tree, "<ExecuteAction action=\"(charge r1):0\""));
+  EXPECT_LT(checked, at(tree, "<ApplyAtEndEffect action=\"(charge r1):0\""));
+  // The move does nothing the method reads: neither waits for the other
+  EXPECT_EQ(count(tree, "<WaitActionStart action=\"(move r2 a b):2000\""), 0u) << tree;
+}
+
+TEST(htn_bt_builder, what_is_not_known_is_taken_to_interfere)
+{
+  plansys2::HTNBTBuilder builder;
+  builder.initialize();
+  const std::string tree = builder.get_tree(two_at_once());
+  // The move starts and ends after the charge started, and so is the method checked; the
+  // charge ends after the move ended
+  EXPECT_EQ(count(tree, "<WaitActionStart action=\"(charge r1):0\""), 3u) << tree;
+  EXPECT_EQ(count(tree, "<WaitAction action=\"(move r2 a b):2000\""), 1u) << tree;
+}
+
+// A plan that arrives with some of it done: what has taken place must be where the plan has
+// it, among what interferes with it
+TEST(htn_bt_builder, a_plan_is_stale_if_what_is_done_comes_too_early_for_it)
+{
+  // The move, which the plan ends at 6, has ended and left the dock free
+  const std::pair<Facts, Facts> move = {facts({"at r2 a"}, {"at r2 a"}), facts({}, {"dock free"})};
+  auto tree_of = [&](const Facts & charge_start, const std::string & precondition,
+    const std::set<size_t> & going_on) {
+      plansys2::HTNBTBuilder builder;
+      builder.initialize();
+      builder.set_item_facts({{charge_start, facts({}, {"charging r1"})}, move});
+      builder.set_done_items({1});
+      builder.set_taken_place(going_on, {1});
+      auto plan = two_at_once();
+      plan.tasks[1].precondition = precondition;
+      return builder.get_tree(plan);
+    };
+  // Nothing before that end has to do with it
+  EXPECT_FALSE(tree_of(facts({}, {"charging r1"}), "(charging r1)", {0}).empty());
+  // The charge, which the plan starts before, needs the dock taken: under way it saw it so,
+  // not started it would not
+  EXPECT_FALSE(tree_of(facts({"dock free"}, {"charging r1"}), "(charging r1)", {0}).empty());
+  EXPECT_TRUE(tree_of(facts({"dock free"}, {"charging r1"}), "(charging r1)", {}).empty());
+  // A method that the plan applies at 4, before that end, and reads what it changed
+  EXPECT_TRUE(tree_of(facts({}, {"charging r1"}), "(not (dock free))", {0}).empty());
+
+  // Two that ended in the order opposite to the plan's, and write the same
+  plansys2_msgs::msg::Plan plan;
+  plan.items = {item(0, "(fill tank)", 2.0), item(0, "(drain tank)", 4.0)};
+  plan.tasks = {task("root", "", "", {"item:0", "item:1"})};
+  for (const auto & order : {std::vector<size_t>{0, 1}, std::vector<size_t>{1, 0}}) {
+    plansys2::HTNBTBuilder builder;
+    builder.initialize();
+    builder.set_item_facts(
+      {{facts({}, {}), facts({}, {"full tank"})}, {facts({}, {}), facts({}, {"full tank"})}});
+    builder.set_done_items({0, 1});
+    builder.set_taken_place({}, order);
+    EXPECT_EQ(builder.get_tree(plan).empty(), order.front() == 1u);
+  }
+}
+
+// A method applied at the time an action starts or ends: the plan says on which side
+TEST(htn_bt_builder, a_method_applied_among_what_happens_at_once_is_checked_there)
+{
+  // The light is on once it is held, and the method needs it: applied at 0, after that start
+  plansys2_msgs::msg::Plan plan;
+  plan.items = {item(0, "(hold)", 5.0), item(1, "(look)", 1.0)};
+  plan.tasks = {
+    task("root", "", "", {"item:0", "1"}),
+    task("1", "(see)", "by_light", {"item:1"}, {}, "(light)", 0.0)};
+  const std::vector<std::pair<Facts, Facts>> held = {
+    {facts({}, {"light"}), facts({}, {"light"})}, {facts({}, {}), facts({}, {"seen"})}};
+  auto tree_of = [](const plansys2_msgs::msg::Plan & of,
+    const std::vector<std::pair<Facts, Facts>> & item_facts) {
+      plansys2::HTNBTBuilder builder;
+      builder.initialize();
+      builder.set_item_facts(item_facts);
+      return builder.get_tree(of);
+    };
+  // Not said: before what starts then. Holding waits for the check
+  std::string tree = tree_of(plan, held);
+  EXPECT_EQ(count(tree, "<WaitActionStart"), 0u) << tree;
+  size_t checked = at(tree, "<WaitMethodCheck id=\"1\"");
+  ASSERT_NE(checked, std::string::npos) << tree;
+  EXPECT_LT(checked, at(tree, "<ApplyAtStartEffect action=\"(hold):0\""));
+  // Said: the check waits for that start, and that end for the check
+  plan.tasks[1].applied_after_start_of = {0};
+  tree = tree_of(plan, held);
+  const size_t check = at(tree, "<CheckMethodPrecondition");
+  const size_t started = at(tree, "<WaitActionStart action=\"(hold):0\"");
+  ASSERT_NE(started, std::string::npos) << tree;
+  EXPECT_LT(started, check);
+  EXPECT_EQ(count(tree, "<WaitMethodCheck id=\"1\""), 2u) << tree;  // the end of hold, look
+  checked = at(tree, "<WaitMethodCheck id=\"1\"");
+  EXPECT_GT(checked, at(tree, "<ExecuteAction action=\"(hold):0\""));
+  EXPECT_LT(checked, at(tree, "<ApplyAtEndEffect action=\"(hold):0\""));
+
+  // Dry once heated, at 2, when the rain puts the light out: applied between those two ends
+  plan.items = {item(0, "(heat)", 2.0), item(0, "(rain)", 2.0), item(3, "(look)", 1.0)};
+  plan.tasks = {
+    task("root", "", "", {"item:0", "item:1", "1"}),
+    task("1", "(see)", "by_light", {"item:2"}, {}, "(and (light) (dry))", 2.0)};
+  const std::vector<std::pair<Facts, Facts>> wet = {
+    {facts({}, {}), facts({}, {"dry"})}, {facts({}, {}), facts({}, {"light"})},
+    {facts({}, {}), facts({}, {"seen"})}};
+  // Not said: once both have ended (looking waits for both too)
+  tree = tree_of(plan, wet);
+  EXPECT_EQ(count(tree, "<WaitAction action=\"(heat):0\""), 2u) << tree;
+  EXPECT_EQ(count(tree, "<WaitAction action=\"(rain):0\""), 2u) << tree;
+  // Said: the check waits for the heat only, and the end of the rain for the check
+  plan.tasks[1].applied_before_end_of = {1};
+  tree = tree_of(plan, wet);
+  EXPECT_EQ(count(tree, "<WaitAction action=\"(heat):0\""), 2u) << tree;
+  EXPECT_LT(at(tree, "<WaitAction action=\"(heat):0\""), at(tree, "<CheckMethodPrecondition"));
+  EXPECT_EQ(count(tree, "<WaitAction action=\"(rain):0\""), 1u) << tree;
+  EXPECT_GT(at(tree, "<WaitAction action=\"(rain):0\""), at(tree, "<CheckMethodPrecondition"));
+  checked = at(tree, "<WaitMethodCheck id=\"1\"");
+  ASSERT_NE(checked, std::string::npos) << tree;
+  EXPECT_GT(checked, at(tree, "<ExecuteAction action=\"(rain):0\""));
+  EXPECT_LT(checked, at(tree, "<ApplyAtEndEffect action=\"(rain):0\""));
+}
+
+// An action that lasts nothing at the time a method is applied starts after it, if not said
+TEST(htn_bt_builder, an_action_that_lasts_nothing_when_a_method_is_applied)
+{
+  plansys2_msgs::msg::Plan plan;
+  plan.items = {item(0, "(open)", 2.0), item(2, "(enter)")};
+  plan.tasks = {
+    task("root", "", "", {"item:0", "1"}, {0, 1}),
+    task("1", "(go_in)", "through", {"item:1"}, {}, "(is_open)", 2.0)};
+  plansys2::HTNBTBuilder builder;
+  builder.initialize();
+  std::string tree = builder.get_tree(plan);
+  // The check does not wait for its own action, which waits for it
+  const size_t check = at(tree, "<CheckMethodPrecondition");
+  ASSERT_NE(check, std::string::npos) << tree;
+  EXPECT_EQ(count(tree, "<WaitAction action=\"(enter):2000\""), 0u) << tree;
+  EXPECT_LT(at(tree, "<WaitAction action=\"(open):0\""), check);
+  // Said to come before: the check waits for it
+  plan.tasks = {
+    task("root", "", "", {"item:0", "item:1", "1"}, {0, 1}),
+    task("1", "(go_in)", "through", {}, {}, "(is_open)", 2.0)};
+  plan.tasks[1].applied_after_start_of = {1};
+  tree = builder.get_tree(plan);
+  EXPECT_LT(at(tree, "<WaitAction action=\"(enter):2000\""), at(tree, "<CheckMethodPrecondition"));
 }
 
 TEST(htn_bt_builder, a_method_applied_as_an_action_ends_waits_for_it)
@@ -344,6 +636,8 @@ TEST(htn_bt_builder, the_tree_is_the_decomposition)
   timed.items = {
     item(0, "(pick tiago cup kitchen)", 2), item(2, "(drop tiago cup bedroom)", 2),
     item(0, "(pick tiago book bedroom)", 1), item(1, "(drop tiago book kitchen)", 1)};
+  // Nothing of one delivery touches what the other does: only the order of the tasks counts
+  builder.set_item_facts(std::vector<std::pair<Facts, Facts>>(4));
   const std::string at_once = builder.get_tree(timed);
   EXPECT_EQ(count(at_once, "<WaitAction"), 3u) << at_once;
   const auto book = at_once.find("<Sequence name=\"(pick tiago book bedroom):0\">");
@@ -406,17 +700,22 @@ private:
 // planner of HDDL is needed
 struct House
 {
+  // Each action done in so many ticks of 20 ms: the moves in `move_ticks`, or as `ticks` says
   explicit House(
     const std::string & bt_builder = "HTNBTBuilder", const std::string & domain = "house.hddl",
-    int move_ticks = 1)
+    int move_ticks = 1, const std::string & problem = "house_problem.hddl",
+    std::map<std::string, int> ticks = {})
   {
+    if (ticks.empty()) {
+      ticks = {{"move", move_ticks}, {"pick", 1}, {"drop", 1}};
+    }
     const std::string pkg = plansys2::share_path("plansys2_executor").string();
     domain_node = std::make_shared<plansys2::DomainExpertNode>();
     problem_node = std::make_shared<plansys2::ProblemExpertNode>();
     executor_node = std::make_shared<plansys2::ExecutorNode>();
     domain_node->set_parameter({"model_file", pkg + "/pddl/" + domain});
     problem_node->set_parameter({"model_file", pkg + "/pddl/" + domain});
-    problem_node->set_parameter({"problem_file", pkg + "/pddl/house_problem.hddl"});
+    problem_node->set_parameter({"problem_file", pkg + "/pddl/" + problem});
     executor_node->set_parameter({"bt_builder_plugin", bt_builder});
     experts = {domain_node, problem_node, executor_node};
     for (auto & node : experts) {
@@ -429,9 +728,8 @@ struct House
         trace.push_back(*event);
       });
     exe.add_node(listener);
-    for (const std::string action : {"move", "pick", "drop"}) {
-      performers.push_back(
-        std::make_shared<Performer>("htn_" + action, action, action == "move" ? move_ticks : 1));
+    for (const auto & [action, done_in] : ticks) {
+      performers.push_back(std::make_shared<Performer>("htn_" + action, action, done_in));
       exe.add_node(performers.back()->get_node_base_interface());
     }
     spinner = std::make_unique<plansys2::testing::ExecutorThread>(exe);
@@ -478,6 +776,19 @@ struct House
     }
     auto result = executor_client->getResult();
     return result ? std::optional<int8_t>(result->result) : std::nullopt;
+  }
+
+  // Waits for an event of an action in the trace
+  bool saw(uint8_t type, const std::string & action)
+  {
+    return plansys2::testing::wait_for(
+      [&]() {
+        std::lock_guard<std::mutex> lock(trace_mutex);
+        return std::any_of(
+          trace.begin(), trace.end(), [&](const Event & e) {
+            return e.type == type && e.action == action;
+          });
+      }, 10s);
   }
 
   std::vector<Event> events()
@@ -528,6 +839,47 @@ TEST(htn_execution, a_plan_runs_by_its_decomposition)
   plansys2::drain_ros(200ms);
 }
 
+// Two robots at once. The plan ends the charge after the move, which clears the way out the
+// charge needs as it ends; the charger is done long before the other robot arrives
+TEST(htn_execution, two_robots_at_once_keep_the_order_of_what_interferes)
+{
+  {
+    House house("HTNBTBuilder", "dock.hddl", 1, "dock_problem.hddl", {{"charge", 1}, {"move", 40}});
+    ASSERT_TRUE(house.active());
+    plansys2_msgs::msg::Plan plan;
+    plan.items = {item(0, "(charge r1 a)", 10), item(2, "(move r2 a b)", 4)};
+    // A method applied at 4, while both run, that needs the robot charging
+    plan.tasks = {
+      task("root", "", "", {"item:0", "item:1", "t"}),
+      task("t", "(report r1)", "while_charging", {}, {}, "(charging r1)", 4.0)};
+    ASSERT_TRUE(house.executor_client->start_plan_execution(plan));
+    // Both under way at once: neither waits for the other to start
+    ASSERT_TRUE(house.saw(Event::START, "(charge r1 a):0"));
+    ASSERT_TRUE(house.saw(Event::START, "(move r2 a b):2000"));
+    EXPECT_FALSE(
+      house.problem_client->existPredicate(parser::pddl::fromStringPredicate("(at r2 b)")));
+    // The charge is not over until the move is: its end waits for the end it depends on
+    EXPECT_FALSE(
+      house.problem_client->existPredicate(parser::pddl::fromStringPredicate("(charged r1)")));
+    ASSERT_TRUE(
+      plansys2::testing::wait_for(
+        [&]() {return !house.executor_client->execute_and_check_plan();}, 30s));
+    auto result = house.executor_client->getResult();
+    ASSERT_TRUE(result.has_value());
+    EXPECT_EQ(result->result, Result::SUCCESS);
+    for (const auto & event : house.events()) {
+      EXPECT_NE(event.type, Event::FAILURE) << event.action << ": " << event.detail;
+    }
+    EXPECT_TRUE(
+      house.problem_client->existPredicate(parser::pddl::fromStringPredicate("(charged r1)")));
+    EXPECT_TRUE(
+      house.problem_client->existPredicate(parser::pddl::fromStringPredicate("(at r2 b)")));
+    EXPECT_FALSE(
+      house.problem_client->existPredicate(parser::pddl::fromStringPredicate("(charging r1)")));
+  }
+  plansys2::drain_ros(200ms);
+}
+
 TEST(htn_execution, a_new_plan_keeps_the_action_that_goes_on)
 {
   {
@@ -574,6 +926,88 @@ TEST(htn_execution, a_new_plan_keeps_the_action_that_goes_on)
     EXPECT_TRUE(
       house.problem_client->existPredicate(
         parser::pddl::fromStringPredicate("(item_at cup bedroom)")));
+  }
+  plansys2::drain_ros(200ms);
+}
+
+TEST(htn_execution, a_new_plan_does_not_do_again_the_action_that_ended_meanwhile)
+{
+  {
+    // Moving takes half a second, and the robot leaves where it was as it starts
+    House house("HTNBTBuilder", "house_timed.hddl", 25);
+    ASSERT_TRUE(house.active());
+    auto plan = house_plan();
+    for (size_t i = 0; i < plan.items.size(); ++i) {
+      plan.items[i].time = 2.0f * static_cast<float>(i);
+      plan.items[i].duration = plan.items[i].action.rfind("(move", 0) == 0 ? 1.0f : 0.0f;
+    }
+    for (auto & task : plan.tasks) {
+      task.applied = 2.0 * task.applied + 0.5;
+    }
+    ASSERT_TRUE(house.executor_client->start_plan_execution(plan));
+    // A new plan that starts with the first move, as one planned from the replanning problem
+    // while it ran would: its problem was read then, and it arrives when the move has ended
+    ASSERT_TRUE(house.saw(Event::START, "(move tiago hall kitchen):0"));
+    plan.stamp = house.executor_node->now();
+    ASSERT_TRUE(house.saw(Event::END, "(move tiago hall kitchen):0"));
+    ASSERT_TRUE(house.executor_client->start_plan_execution(plan));
+    ASSERT_TRUE(
+      plansys2::testing::wait_for(
+        [&]() {return !house.executor_client->execute_and_check_plan();}, 40s));
+    auto result = house.executor_client->getResult();
+    ASSERT_TRUE(result.has_value());
+    EXPECT_EQ(result->result, Result::SUCCESS);
+    // The move that was done counts as done in the new plan, with the tasks still on their
+    // actions; the plan goes to the kitchen once more later, and that one is done
+    size_t first = 0, to_kitchen = 0;
+    bool said = false;
+    for (const auto & event : house.events()) {
+      EXPECT_NE(event.type, Event::FAILURE) << event.action << ": " << event.detail;
+      said = said || (event.type == Event::REPLAN &&
+        event.detail.find("done meanwhile: (move tiago hall kitchen):0") != std::string::npos);
+      if (event.type == Event::START) {
+        first += event.action == "(move tiago hall kitchen):0";
+        to_kitchen += event.action.rfind("(move tiago hall kitchen):", 0) == 0;
+      }
+    }
+    EXPECT_TRUE(said);
+    EXPECT_EQ(first, 1u);
+    EXPECT_EQ(to_kitchen, 2u);
+    EXPECT_TRUE(
+      house.problem_client->existPredicate(
+        parser::pddl::fromStringPredicate("(item_at cup bedroom)")));
+    EXPECT_TRUE(
+      house.problem_client->existPredicate(
+        parser::pddl::fromStringPredicate("(item_at book kitchen)")));
+  }
+  plansys2::drain_ros(200ms);
+}
+
+TEST(htn_execution, a_new_plan_made_for_a_world_that_is_gone_is_not_run)
+{
+  {
+    House house("HTNBTBuilder", "house_timed.hddl", 25);
+    ASSERT_TRUE(house.active());
+    auto plan = house_plan();
+    ASSERT_TRUE(house.executor_client->start_plan_execution(plan));
+    // Its problem was read while the first move ran. When it arrives the second move, which
+    // the planner did not see start, has ended too: the robot is not where the plan has it
+    ASSERT_TRUE(house.saw(Event::START, "(move tiago hall kitchen):0"));
+    plan.stamp = house.executor_node->now();
+    ASSERT_TRUE(house.saw(Event::END, "(move tiago kitchen hall):1000"));
+    ASSERT_TRUE(house.executor_client->start_plan_execution(plan));
+    ASSERT_TRUE(
+      plansys2::testing::wait_for(
+        [&]() {return !house.executor_client->execute_and_check_plan();}, 20s));
+    auto result = house.executor_client->getResult();
+    ASSERT_TRUE(result.has_value());
+    EXPECT_EQ(result->result, Result::FAILURE);
+    // Nothing of the new plan started
+    bool replaced = false;
+    for (const auto & event : house.events()) {
+      replaced = replaced || event.type == Event::REPLAN;
+      EXPECT_FALSE(replaced && event.type == Event::START) << event.action;
+    }
   }
   plansys2::drain_ros(200ms);
 }

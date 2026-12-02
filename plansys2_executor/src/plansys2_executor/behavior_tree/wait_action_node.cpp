@@ -93,4 +93,24 @@ WaitAction::tick()
   }
 }
 
+WaitActionStart::WaitActionStart(const std::string & xml_tag_name, const BT::NodeConfig & conf)
+: ActionNodeBase(xml_tag_name, conf)
+{
+  action_map_ =
+    config().blackboard->get<std::shared_ptr<std::map<std::string, ActionExecutionInfo>>>(
+    "action_map");
+}
+
+BT::NodeStatus
+WaitActionStart::tick()
+{
+  std::string action;
+  getInput("action", action);
+  const auto it = action_map_->find(action);
+  // Started, or done already: what it does at start has been done
+  return it != action_map_->end() &&
+         (it->second.at_start_effects_applied || it->second.at_end_effects_applied) ?
+         BT::NodeStatus::SUCCESS : BT::NodeStatus::RUNNING;
+}
+
 }  // namespace plansys2

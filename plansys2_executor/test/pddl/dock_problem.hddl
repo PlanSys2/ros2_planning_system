@@ -1,0 +1,13 @@
+(define (problem leave)
+  (:domain dock)
+  (:objects
+    r1 r2 - robot
+    a b - place)
+  (:htn
+    :parameters ()
+    :subtasks (and
+      (t1 (charge r1 a))
+      (t2 (move r2 a b))
+      (t3 (report r1))))
+  (:init
+    (at r2 a)))

@@ -1,0 +1,32 @@
+; Two robots at once: one charges at a dock it will leave through a place, the other moves
+; out of that place meanwhile
+(define (domain dock)
+  (:requirements :durative-actions :typing :hierarchy :method-preconditions :negative-preconditions)
+  (:types robot place)
+  (:predicates
+    (at ?r - robot ?p - place)
+    (clear ?p - place)
+    (charging ?r - robot)
+    (charged ?r - robot))
+
+  (:task report :parameters (?r - robot))
+
+  (:method while_charging
+    :parameters (?r - robot)
+    :task (report ?r)
+    :precondition (charging ?r)
+    :ordered-subtasks ())
+
+  ; It ends once the way out is clear
+  (:durative-action charge
+    :parameters (?r - robot ?way - place)
+    :duration (= ?duration 10)
+    :condition (and (at end (clear ?way)))
+    :effect (and (at start (charging ?r)) (at end (not (charging ?r))) (at end (charged ?r))))
+
+  (:durative-action move
+    :parameters (?r - robot ?from ?to - place)
+    :duration (= ?duration 4)
+    :condition (and (at start (at ?r ?from)))
+    :effect (and (at start (not (at ?r ?from))) (at end (at ?r ?to)) (at end (clear ?from))))
+)

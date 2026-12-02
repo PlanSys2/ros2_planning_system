@@ -546,6 +546,9 @@ ExecutorNode::get_tree_from_plan(
   if (initial_state) {
     bt_builder->set_initial_state(initial_state->first, initial_state->second);
   }
+  bt_builder->set_done_items(runtime_info.done_items);
+  bt_builder->set_taken_place(runtime_info.going_on_items, runtime_info.done_order);
+  bt_builder->set_action_map(runtime_info.action_map);
 
   if (bt_builder_plugin == "STNBTBuilder") {
     // Start and end of each action are separate BT units
@@ -600,6 +603,7 @@ ExecutorNode::get_tree_from_plan(
   factory.registerNodeType<CheckTimeout>("CheckTimeout");
   factory.registerNodeType<CheckMethodPrecondition>("CheckMethodPrecondition");
   factory.registerNodeType<WaitMethodCheck>("WaitMethodCheck");
+  factory.registerNodeType<WaitActionStart>("WaitActionStart");
 
   auto blackboard = BT::Blackboard::create();
 
@@ -811,13 +815,11 @@ ExecutorNode::replan_for_execution(PlanRuntineInfo & runtime_info)
   }
 }
 
-namespace
-{
-// The facts as they were before these changes, as undo does on the problem expert
-void undo_in_state(
+bool undo_in_state(
   const std::vector<FactChange> & changes, std::vector<plansys2::Predicate> & predicates,
   std::vector<plansys2::Function> & functions)
 {
+  bool exact = true;
   for (auto change = changes.rbegin(); change != changes.rend(); ++change) {
     if (change->fact.node_type == plansys2_msgs::msg::Node::PREDICATE) {
       auto it = std::find_if(
@@ -838,18 +840,31 @@ void undo_in_state(
         return parser::pddl::checkNodeEquality(f, change->fact);
       });
     if (it == functions.end()) {
+      exact = false;
       continue;
     }
-    if (change->modifier_type == plansys2_msgs::msg::Node::INCREASE ||
-      change->modifier_type == plansys2_msgs::msg::Node::DECREASE)
-    {
+    const bool relative = change->modifier_type == plansys2_msgs::msg::Node::INCREASE ||
+      change->modifier_type == plansys2_msgs::msg::Node::DECREASE;
+    if (!change->object_before.empty() || !change->object_after.empty()) {
+      // An object fluent: back to the object it had, if it still has the one it was given
+      if (it->object == change->object_after) {
+        it->object = change->object_before;
+      } else {
+        exact = false;
+      }
+    } else if (relative) {
       it->value -= change->value_after - change->value_before;
     } else if (std::fabs(it->value - change->value_after) < 1e-9) {
       it->value = change->value_before;
+    } else {
+      exact = false;  // assigned, and changed since: what it was before cannot be told
     }
   }
+  return exact;
 }
 
+namespace
+{
 std::string action_expression(const std::string & action_id)
 {
   return action_id.substr(0, action_id.find(':'));
@@ -883,6 +898,7 @@ ExecutorNode::make_replanning_problem()
   }
   plansys2_msgs::srv::GetProblem::Response response;
   response.stamp = now();
+  replanning_served_.push_back(response.stamp);
   try {
     // The problem of now, as a problem expert of its own, before what the running actions began
     auto domain = std::make_shared<plansys2::DomainExpert>(domain_client_->getDomain());
@@ -958,6 +974,13 @@ ExecutorNode::replan_for_execution_impl(PlanRuntineInfo & runtime_info)
   for (const auto & item : runtime_info.remaining_plan.items) {
     new_ids.insert(BTBuilder::to_action_id(item, action_time_precision()));
   }
+  // A hierarchical plan was computed for the problem read at some moment: what has ended since
+  // must be what was running then, and at the start of the plan. It counts as done
+  const auto done = done_meanwhile(runtime_info);
+  runtime_info.done_items.clear();
+  runtime_info.going_on_items.clear();
+  runtime_info.done_order.clear();
+  std::set<std::string> going_on_ids;  // in the new plan
   std::string going_on, dropped;
   for (auto & [action_id, info] : *runtime_info.action_map) {
     const bool running = info.action_executor &&
@@ -967,32 +990,65 @@ ExecutorNode::replan_for_execution_impl(PlanRuntineInfo & runtime_info)
     if (running) {
       (goes_on ? going_on : dropped) += " " + action_id;
     }
+    if (goes_on && info.at_start_effects_applied) {
+      going_on_ids.insert(action_id.substr(0, action_id.find(':')) + ":0");
+    }
     if (!goes_on) {
       stop_continuous_effect(action_id, info);
       restore_at_start_effects(action_id, info);
     }
   }
+  std::string done_text;
+  for (const auto & [action_id, item] : done) {
+    done_text += " " + action_id;
+  }
   trace_->event(
     ExecutionTrace::Event::REPLAN, "",
     "going on:" + (going_on.empty() ? std::string(" none") : going_on) + "; dropped:" +
-    (dropped.empty() ? std::string(" none") : dropped));
+    (dropped.empty() ? std::string(" none") : dropped) +
+    (done_text.empty() ? std::string() : "; done meanwhile:" + done_text));
 
   std::map<std::string, ActionExecutionInfo> previous_action_map = *runtime_info.action_map;
 
   // The actions that go on started before the new plan: it starts from the state before their
-  // at start effects, or it would not hold their at start requirements
+  // at start effects, or it would not hold their at start requirements. And before everything
+  // those done meanwhile changed. The latest change is taken back first
   std::optional<std::pair<std::vector<plansys2::Predicate>, std::vector<plansys2::Function>>>
   initial_state;
+  std::vector<std::pair<rclcpp::Time, const std::vector<FactChange> *>> to_undo;
   for (auto & [action_id, info] : *runtime_info.action_map) {
     const bool goes_on = info.action_executor &&
       info.action_executor->get_internal_status() == ActionExecutor::RUNNING &&
       new_ids.count(action_expression(action_id) + ":0") > 0;
     if (goes_on && info.at_start_effects_applied && !info.at_start_changes.empty()) {
-      if (!initial_state) {
-        initial_state.emplace(problem_client_->getPredicates(), problem_client_->getFunctions());
-      }
-      undo_in_state(info.at_start_changes, initial_state->first, initial_state->second);
+      to_undo.emplace_back(info.at_start_effects_applied_time, &info.at_start_changes);
     }
+  }
+  for (const auto & [action_id, item] : done) {
+    const auto & info = runtime_info.action_map->at(action_id);
+    to_undo.emplace_back(info.at_start_effects_applied_time, &info.done_start_changes);
+    to_undo.emplace_back(info.at_end_effects_applied_time, &info.done_end_changes);
+  }
+  std::stable_sort(
+    to_undo.begin(), to_undo.end(), [](const auto & a, const auto & b) {
+      return a.first > b.first;
+    });
+  bool exact = true;
+  for (const auto & [when, changes] : to_undo) {
+    if (changes->empty()) {
+      continue;
+    }
+    if (!initial_state) {
+      initial_state.emplace(problem_client_->getPredicates(), problem_client_->getFunctions());
+    }
+    exact = undo_in_state(*changes, initial_state->first, initial_state->second) && exact;
+  }
+  // A hierarchical plan has its methods checked in that state: it must be the one its planner
+  // had. A plan of PDDL is checked as a whole against it when its tree is built
+  if (!exact && !runtime_info.remaining_plan.tasks.empty()) {
+    throw std::runtime_error(
+            "the new plan is stale: something else changed a fluent that an action under way "
+            "had assigned, and the state before it began cannot be told");
   }
 
   // The actions that go on are taken out of the old tree: when it is destroyed, it halts its
@@ -1023,8 +1079,34 @@ ExecutorNode::replan_for_execution_impl(PlanRuntineInfo & runtime_info)
       runtime_info.constraints_offset = 0.0;
     }
     create_plan_runtime_info(runtime_info);
-    plan_success = get_tree_from_plan(runtime_info, initial_state, false);
-    if (!plan_success) {
+    const bool hierarchical = !runtime_info.complete_plan.tasks.empty();
+    std::vector<std::pair<rclcpp::Time, size_t>> ended;
+    for (const auto & [action_id, item] : done) {
+      runtime_info.done_items.insert(item);
+      ended.emplace_back(previous_action_map.at(action_id).at_end_effects_applied_time, item);
+      done_again.emplace_back(
+        BTBuilder::to_action_id(runtime_info.complete_plan.items[item], action_time_precision()),
+        previous_action_map.at(action_id));
+    }
+    // What has taken place of the new plan, for its builder: the done ones in the order in
+    // which they ended, and the starts of those that go on
+    std::stable_sort(
+      ended.begin(), ended.end(), [](const auto & a, const auto & b) {return a.first < b.first;});
+    for (const auto & [when, item] : ended) {
+      runtime_info.done_order.push_back(item);
+    }
+    for (size_t i = 0; i < runtime_info.complete_plan.items.size(); ++i) {
+      if (runtime_info.done_items.count(i) == 0 && going_on_ids.count(
+          BTBuilder::to_action_id(runtime_info.complete_plan.items[i], action_time_precision())) >
+        0)
+      {
+        runtime_info.going_on_items.insert(i);
+      }
+    }
+    plan_success = get_tree_from_plan(runtime_info, initial_state, hierarchical);
+    // A plan of PDDL that does not hold as it is: without what is done already. Not a
+    // hierarchical one: its tasks say their actions by their place in the plan
+    if (!plan_success && !hierarchical) {
       done_again = skip_finished_actions(runtime_info, previous_action_map);
       if (!done_again.empty()) {
         create_plan_runtime_info(runtime_info);
@@ -1106,6 +1188,53 @@ ExecutorNode::replan_for_execution_impl(PlanRuntineInfo & runtime_info)
   }
 
   return true;
+}
+
+std::map<std::string, size_t>
+ExecutorNode::done_meanwhile(const PlanRuntineInfo & runtime_info)
+{
+  std::map<std::string, size_t> done;
+  const auto & plan = runtime_info.remaining_plan;
+  const rclcpp::Time stamp(plan.stamp, get_clock()->get_clock_type());
+  if (plan.tasks.empty() || stamp.nanoseconds() == 0 || !runtime_info.action_map) {
+    return done;  // not hierarchical, or nobody says when its problem was read
+  }
+  // Its problem: the last one served before the planner had it, or what the plan says
+  rclcpp::Time read = stamp;
+  bool served = false;
+  for (const auto & when : replanning_served_) {
+    if (when <= stamp && (!served || when > read)) {
+      read = when;
+      served = true;
+    }
+  }
+  std::set<size_t> taken;
+  for (const auto & [action_id, info] : *runtime_info.action_map) {
+    if (action_id == ":0" || !info.action_executor || !info.at_end_effects_applied ||
+      info.at_end_effects_applied_time <= read)
+    {
+      continue;  // not ended, or ended before the problem was read: the planner knew
+    }
+    // It ended after: the planner saw it running, and the plan has it at its start, or the
+    // world is not the one the plan was made for
+    std::optional<size_t> item;
+    for (size_t i = 0; i < plan.items.size() && !item; ++i) {
+      if (taken.count(i) == 0 &&
+        BTBuilder::to_action_id(plan.items[i], action_time_precision()) ==
+        action_expression(action_id) + ":0")
+      {
+        item = i;
+      }
+    }
+    if (!item || info.at_start_effects_applied_time > read) {
+      throw std::runtime_error(
+              "the new plan is stale: " + action_id + " ended after its problem was read, and " +
+              (item ? "started after it too" : "the plan does not start with it"));
+    }
+    taken.insert(*item);
+    done[action_id] = *item;
+  }
+  return done;
 }
 
 std::vector<std::pair<std::string, ActionExecutionInfo>>
@@ -1527,6 +1656,7 @@ ExecutorNode::execution_step()
         }
 
         runtime_info_ = PlanRuntineInfo();
+        replanning_served_.clear();
         runtime_info_.complete_plan = current_goal_handle_->get_goal()->plan;
         last_executing_plan_.reset();  // A new goal publishes its plan
         runtime_info_.remaining_plan = current_goal_handle_->get_goal()->plan;

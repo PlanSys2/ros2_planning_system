@@ -20,3 +20,10 @@ string precondition
 # When the planner applied the method, in the time of the plan (that of Plan.items): its
 # precondition held once the actions that end by then had ended
 float64 applied
+# Where among the actions that start or end at that very time: once those that end then have
+# ended and before those that start then start (an action that lasts nothing starts), but for
+# these, indices of Plan.items. The ones that had started when the method was applied, and
+# ended if they last nothing
+uint32[] applied_after_start_of
+# And the ones that had not ended yet
+uint32[] applied_before_end_of
