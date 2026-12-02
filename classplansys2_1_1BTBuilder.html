@@ -130,9 +130,15 @@ Collaboration diagram for BTBuilder:</div>
 <div class="dyncontent">
 <div class="center"><img src="classplansys2_1_1BTBuilder__coll__graph.png" border="0" usemap="#aBTBuilder_coll__map" alt="Collaboration graph"/></div>
 <map name="aBTBuilder_coll__map" id="aBTBuilder_coll__map">
-<area shape="rect" title="Interface for behavior tree builder implementations." alt="" coords="5,94,84,120"/>
-<area shape="rect" href="classint.html" title=" " alt="" coords="25,5,64,31"/>
-<area shape="poly" title=" " alt="" coords="47,47,47,94,42,94,42,47"/>
+<area shape="rect" title="Interface for behavior tree builder implementations." alt="" coords="354,97,432,122"/>
+<area shape="rect" title=" " alt="" coords="40,14,135,40"/>
+<area shape="poly" title=" " alt="" coords="151,28,237,40,285,50,331,66,356,79,377,94,374,98,353,84,329,71,283,56,236,45,150,33"/>
+<area shape="rect" title=" " alt="" coords="31,63,144,89"/>
+<area shape="poly" title=" " alt="" coords="160,81,354,103,353,108,160,87"/>
+<area shape="rect" title=" " alt="" coords="5,114,170,169"/>
+<area shape="poly" title=" " alt="" coords="185,132,329,118,353,114,354,119,330,123,185,138"/>
+<area shape="rect" href="classint.html" title=" " alt="" coords="68,194,107,220"/>
+<area shape="poly" title=" " alt="" coords="122,201,217,186,274,171,329,151,354,137,375,121,378,125,357,141,331,156,275,177,218,191,123,206"/>
 </map>
 <center><span class="legend">[<a href="graph_legend.html">legend</a>]</span></center></div>
 <table class="memberdecls">
@@ -161,12 +167,21 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a95418f6bc3d3bcc8168a949d5e072c49" id="r_a95418f6bc3d3bcc8168a949d5e072c49"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="classbool.html">bool</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a95418f6bc3d3bcc8168a949d5e072c49">propagate</a> (<a class="el" href="structplansys2_1_1Graph.html#aab36d6f074aeaecee07215524fb99f17">Graph::Ptr</a> graph)=0</td></tr>
 <tr class="memdesc:a95418f6bc3d3bcc8168a949d5e072c49"><td class="mdescLeft">&#160;</td><td class="mdescRight">Propagate temporal constraints through the graph.  <br /></td></tr>
 <tr class="separator:a95418f6bc3d3bcc8168a949d5e072c49"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a4722b0ede15fde8dec3dc4b79256e6cd" id="r_a4722b0ede15fde8dec3dc4b79256e6cd"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4722b0ede15fde8dec3dc4b79256e6cd">set_action_map</a> (std::shared_ptr&lt; std::map&lt; std::string, <a class="el" href="structplansys2_1_1ActionExecutionInfo.html">ActionExecutionInfo</a> &gt; &gt; action_map)</td></tr>
+<tr class="memdesc:a4722b0ede15fde8dec3dc4b79256e6cd"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the actions of the plan as the executor has them, by their ids: what each one requires and does.  <br /></td></tr>
+<tr class="separator:a4722b0ede15fde8dec3dc4b79256e6cd"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aed032a39047201205eae57040a67544a" id="r_aed032a39047201205eae57040a67544a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aed032a39047201205eae57040a67544a">set_clients</a> (std::shared_ptr&lt; <a class="el" href="classplansys2_1_1DomainExpertClient.html">plansys2::DomainExpertClient</a> &gt; <a class="el" href="#ac112d607051000a90f75129505eb0177">domain_client</a>, std::shared_ptr&lt; <a class="el" href="classplansys2_1_1ProblemExpertClient.html">plansys2::ProblemExpertClient</a> &gt; <a class="el" href="#a00cf7b0ed017e96e8a59a3f03a563965">problem_client</a>)</td></tr>
 <tr class="memdesc:aed032a39047201205eae57040a67544a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the clients the builder uses: those of its executor, on the executor's node.  <br /></td></tr>
 <tr class="separator:aed032a39047201205eae57040a67544a"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a8de6af8a43840e184a9f7f50440d840f" id="r_a8de6af8a43840e184a9f7f50440d840f"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8de6af8a43840e184a9f7f50440d840f">set_done_items</a> (std::set&lt; size_t &gt; items)</td></tr>
+<tr class="memdesc:a8de6af8a43840e184a9f7f50440d840f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the actions of the plan (indices of its items) that are already done.  <br /></td></tr>
+<tr class="separator:a8de6af8a43840e184a9f7f50440d840f"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a39c9d14b109758533b2614565f4a338b" id="r_a39c9d14b109758533b2614565f4a338b"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a39c9d14b109758533b2614565f4a338b">set_initial_state</a> (std::vector&lt; <a class="el" href="classplansys2_1_1Predicate.html">plansys2::Predicate</a> &gt; predicates, std::vector&lt; <a class="el" href="classplansys2_1_1Function.html">plansys2::Function</a> &gt; functions)</td></tr>
 <tr class="memdesc:a39c9d14b109758533b2614565f4a338b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the state the plan starts from, instead of the current one.  <br /></td></tr>
 <tr class="separator:a39c9d14b109758533b2614565f4a338b"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a3beb78e9b69ff3ebd476c8eed00537e8" id="r_a3beb78e9b69ff3ebd476c8eed00537e8"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3beb78e9b69ff3ebd476c8eed00537e8">set_taken_place</a> (std::set&lt; size_t &gt; going_on, std::vector&lt; size_t &gt; done_order)</td></tr>
+<tr class="memdesc:a3beb78e9b69ff3ebd476c8eed00537e8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set what else of the plan has taken place already (a replan): the items whose action is under way and goes on, and the done items in the order in which they ended.  <br /></td></tr>
+<tr class="separator:a3beb78e9b69ff3ebd476c8eed00537e8"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ab0976a6726435c6bbd7318bed8c476fb" id="r_ab0976a6726435c6bbd7318bed8c476fb"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab0976a6726435c6bbd7318bed8c476fb">set_time_offset</a> (double seconds)</td></tr>
 <tr class="memdesc:ab0976a6726435c6bbd7318bed8c476fb"><td class="mdescLeft">&#160;</td><td class="mdescRight">How long ago the problem of the plan was read: its timed facts, written from now, are this much later in the time of the plan.  <br /></td></tr>
 <tr class="separator:ab0976a6726435c6bbd7318bed8c476fb"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -218,8 +233,16 @@ Protected Member Functions</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pro-attribs" name="pro-attribs"></a>
 Protected Attributes</h2></td></tr>
+<tr class="memitem:abdd13f6fed3efc312a287048ce42eddc" id="r_abdd13f6fed3efc312a287048ce42eddc"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; std::map&lt; std::string, <a class="el" href="structplansys2_1_1ActionExecutionInfo.html">ActionExecutionInfo</a> &gt; &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#abdd13f6fed3efc312a287048ce42eddc">action_map_</a></td></tr>
+<tr class="separator:abdd13f6fed3efc312a287048ce42eddc"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ab0243c71d78858105ef39bbb8666fbbc" id="r_ab0243c71d78858105ef39bbb8666fbbc"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classint.html">int</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab0243c71d78858105ef39bbb8666fbbc">action_time_precision_</a> = 3</td></tr>
 <tr class="separator:ab0243c71d78858105ef39bbb8666fbbc"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a4bc8812ba0df74bebdd90ed0c7ce5e73" id="r_a4bc8812ba0df74bebdd90ed0c7ce5e73"><td class="memItemLeft" align="right" valign="top">std::set&lt; size_t &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4bc8812ba0df74bebdd90ed0c7ce5e73">done_items_</a></td></tr>
+<tr class="separator:a4bc8812ba0df74bebdd90ed0c7ce5e73"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a358b2a3bea51994d1d0b17de3ae7efa1" id="r_a358b2a3bea51994d1d0b17de3ae7efa1"><td class="memItemLeft" align="right" valign="top">std::vector&lt; size_t &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a358b2a3bea51994d1d0b17de3ae7efa1">done_order_</a></td></tr>
+<tr class="separator:a358b2a3bea51994d1d0b17de3ae7efa1"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a6e5788730a714f1cad042725b19d3184" id="r_a6e5788730a714f1cad042725b19d3184"><td class="memItemLeft" align="right" valign="top">std::set&lt; size_t &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6e5788730a714f1cad042725b19d3184">going_on_items_</a></td></tr>
+<tr class="separator:a6e5788730a714f1cad042725b19d3184"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Interface for behavior tree builder implementations. </p>
@@ -785,6 +808,26 @@ Protected Attributes</h2></td></tr>
 
 </div>
 </div>
+<a id="a4722b0ede15fde8dec3dc4b79256e6cd" name="a4722b0ede15fde8dec3dc4b79256e6cd"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4722b0ede15fde8dec3dc4b79256e6cd">&#9670;&#160;</a></span>set_action_map()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void set_action_map </td>
+          <td>(</td>
+          <td class="paramtype">std::shared_ptr&lt; std::map&lt; std::string, <a class="el" href="structplansys2_1_1ActionExecutionInfo.html">ActionExecutionInfo</a> &gt; &gt;</td>          <td class="paramname"><span class="paramname"><em>action_map</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Set the actions of the plan as the executor has them, by their ids: what each one requires and does. </p>
+<p>A builder that orders what interferes needs them. </p>
+
+</div>
+</div>
 <a id="aed032a39047201205eae57040a67544a" name="aed032a39047201205eae57040a67544a"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#aed032a39047201205eae57040a67544a">&#9670;&#160;</a></span>set_clients()</h2>
 
@@ -816,6 +859,26 @@ Protected Attributes</h2></td></tr>
 
 </div>
 </div>
+<a id="a8de6af8a43840e184a9f7f50440d840f" name="a8de6af8a43840e184a9f7f50440d840f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8de6af8a43840e184a9f7f50440d840f">&#9670;&#160;</a></span>set_done_items()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void set_done_items </td>
+          <td>(</td>
+          <td class="paramtype">std::set&lt; size_t &gt;</td>          <td class="paramname"><span class="paramname"><em>items</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Set the actions of the plan (indices of its items) that are already done. </p>
+<p>On a replan, an action that was running when the problem of the new plan was read may have ended when the plan arrives: it is in the plan, and it is not to be done again. </p>
+
+</div>
+</div>
 <a id="a39c9d14b109758533b2614565f4a338b" name="a39c9d14b109758533b2614565f4a338b"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a39c9d14b109758533b2614565f4a338b">&#9670;&#160;</a></span>set_initial_state()</h2>
 
@@ -844,6 +907,29 @@ Protected Attributes</h2></td></tr>
   </table>
   </dd>
 </dl>
+
+</div>
+</div>
+<a id="a3beb78e9b69ff3ebd476c8eed00537e8" name="a3beb78e9b69ff3ebd476c8eed00537e8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3beb78e9b69ff3ebd476c8eed00537e8">&#9670;&#160;</a></span>set_taken_place()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void set_taken_place </td>
+          <td>(</td>
+          <td class="paramtype">std::set&lt; size_t &gt;</td>          <td class="paramname"><span class="paramname"><em>going_on</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::vector&lt; size_t &gt;</td>          <td class="paramname"><span class="paramname"><em>done_order</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Set what else of the plan has taken place already (a replan): the items whose action is under way and goes on, and the done items in the order in which they ended. </p>
 
 </div>
 </div>
@@ -1043,6 +1129,28 @@ Protected Attributes</h2></td></tr>
 </div>
 </div>
 <h2 class="groupheader">Member Data Documentation</h2>
+<a id="abdd13f6fed3efc312a287048ce42eddc" name="abdd13f6fed3efc312a287048ce42eddc"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abdd13f6fed3efc312a287048ce42eddc">&#9670;&#160;</a></span>action_map_</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::shared_ptr&lt;std::map&lt;std::string, <a class="el" href="structplansys2_1_1ActionExecutionInfo.html">ActionExecutionInfo</a>&gt; &gt; action_map_</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
 <a id="ab0243c71d78858105ef39bbb8666fbbc" name="ab0243c71d78858105ef39bbb8666fbbc"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ab0243c71d78858105ef39bbb8666fbbc">&#9670;&#160;</a></span>action_time_precision_</h2>
 
@@ -1054,6 +1162,72 @@ Protected Attributes</h2></td></tr>
       <table class="memname">
         <tr>
           <td class="memname"><a class="el" href="classint.html">int</a> action_time_precision_ = 3</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="a4bc8812ba0df74bebdd90ed0c7ce5e73" name="a4bc8812ba0df74bebdd90ed0c7ce5e73"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4bc8812ba0df74bebdd90ed0c7ce5e73">&#9670;&#160;</a></span>done_items_</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::set&lt;size_t&gt; done_items_</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="a358b2a3bea51994d1d0b17de3ae7efa1" name="a358b2a3bea51994d1d0b17de3ae7efa1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a358b2a3bea51994d1d0b17de3ae7efa1">&#9670;&#160;</a></span>done_order_</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::vector&lt;size_t&gt; done_order_</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="a6e5788730a714f1cad042725b19d3184" name="a6e5788730a714f1cad042725b19d3184"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6e5788730a714f1cad042725b19d3184">&#9670;&#160;</a></span>going_on_items_</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::set&lt;size_t&gt; going_on_items_</td>
         </tr>
       </table>
   </td>

@@ -1,19 +1,19 @@
 <map id="ActionExecutionInfo" name="ActionExecutionInfo">
-<area shape="rect" id="Node000001" title="Structure that holds execution information for an action." alt="" coords="398,251,534,276"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="72,19,145,44"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="161,20,210,17,266,20,323,32,350,43,375,59,398,79,417,104,443,158,459,211,466,250,460,251,454,212,438,160,412,107,394,83,372,63,348,48,322,37,265,25,210,23,161,26"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="36,68,181,109"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="196,77,240,78,286,83,332,95,375,116,409,146,435,184,453,220,463,249,458,251,448,223,430,186,405,150,372,120,330,100,285,89,239,83,196,83"/>
-<area shape="rect" id="Node000004" href="$classbool.html" title=" " alt="" coords="86,137,131,163"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="147,145,194,145,252,149,315,159,375,180,400,194,423,213,456,248,452,252,420,217,397,199,373,184,313,165,251,154,194,150,147,150"/>
-<area shape="rect" id="Node000005" title=" " alt="" coords="83,224,134,250"/>
-<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="149,237,397,256,397,261,149,242"/>
-<area shape="rect" id="Node000006" title=" " alt="" coords="5,273,212,299"/>
-<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="227,289,300,288,373,282,417,274,418,279,374,288,300,293,228,294"/>
-<area shape="rect" id="Node000007" href="$classplansys2_1_1ActionVariant.html" title="Structure that holds either an Action or DurativeAction message." alt="" coords="59,323,158,348"/>
-<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="174,334,269,329,322,321,373,309,411,293,444,274,446,279,414,298,374,314,323,326,270,334,174,339"/>
-<area shape="rect" id="Node000008" title=" " alt="" coords="82,372,135,398"/>
-<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="151,385,198,386,255,383,315,372,372,352,398,335,421,315,454,275,458,278,425,318,402,340,375,357,317,377,256,388,198,392,151,391"/>
-<area shape="rect" id="Node000009" title=" " alt="" coords="79,445,138,471"/>
-<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="154,464,202,469,259,468,318,458,346,448,372,434,392,418,409,398,435,354,451,310,459,276,465,277,456,311,439,356,413,401,396,422,375,439,348,453,320,463,260,474,202,474,153,469"/>
+<area shape="rect" id="Node000001" title="Structure that holds execution information for an action." alt="" coords="398,267,534,293"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="72,19,145,45"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="161,21,210,17,266,20,323,32,350,44,375,59,399,82,419,108,434,138,446,168,460,225,466,266,461,267,455,226,441,170,429,140,414,111,395,85,372,63,348,48,322,37,265,25,210,23,161,26"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="36,69,181,110"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="196,77,240,78,287,83,333,95,375,116,395,132,411,151,437,193,454,234,464,266,459,267,449,236,433,195,407,154,391,136,372,121,331,100,286,88,240,83,196,82"/>
+<area shape="rect" id="Node000004" href="$classbool.html" title=" " alt="" coords="86,138,131,163"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="147,147,194,148,253,153,315,166,375,188,401,205,425,226,457,265,453,268,421,230,398,209,372,193,314,171,252,158,194,153,147,152"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="83,228,134,254"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="150,243,397,270,397,275,149,248"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="5,300,212,326"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="227,321,300,321,373,313,407,303,437,291,439,296,409,308,374,318,300,326,227,327"/>
+<area shape="rect" id="Node000007" href="$classplansys2_1_1ActionVariant.html" title="Structure that holds either an Action or DurativeAction message." alt="" coords="59,350,158,375"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="174,366,270,364,322,357,373,343,416,319,449,291,453,295,419,323,375,348,323,362,270,369,174,371"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="82,399,135,425"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="151,415,198,418,255,416,316,407,372,386,401,366,425,340,456,292,460,295,429,343,404,370,375,391,317,412,256,422,198,423,151,420"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="79,472,138,498"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="154,493,202,499,260,501,319,492,346,482,372,468,394,450,411,428,437,378,453,329,460,292,465,294,458,330,442,380,416,431,397,454,375,472,349,487,320,497,260,506,202,505,153,498"/>
 </map>

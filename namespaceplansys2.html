@@ -295,6 +295,9 @@ Classes</h2></td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classplansys2_1_1RestoreAtStartEffect.html">RestoreAtStartEffect</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">BehaviorTree node that restores the at-start effects of a durative action.  <a href="classplansys2_1_1RestoreAtStartEffect.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classplansys2_1_1RetiredClients.html">RetiredClients</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">The clients that calls without answer left behind, kept alive for a while.  <a href="classplansys2_1_1RetiredClients.html#details">More...</a><br /></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classplansys2_1_1SequentialBTBuilder.html">SequentialBTBuilder</a></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classplansys2_1_1ServiceClient.html">ServiceClient</a></td></tr>
@@ -325,6 +328,9 @@ Classes</h2></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classplansys2_1_1WaitAction.html">WaitAction</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">BehaviorTree node that waits for a specified action to complete.  <a href="classplansys2_1_1WaitAction.html#details">More...</a><br /></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classplansys2_1_1WaitActionStart.html">WaitActionStart</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Waits for the start of an action: for its at start effects to be applied.  <a href="classplansys2_1_1WaitActionStart.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classplansys2_1_1WaitAtStartReq.html">WaitAtStartReq</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">BehaviorTree node that waits for the at-start requirements of a specified action.  <a href="classplansys2_1_1WaitAtStartReq.html#details">More...</a><br /></td></tr>
@@ -524,6 +530,9 @@ Functions</h2></td></tr>
 <tr class="memitem:a0a3c2a70b4a2bf7be631f51b8312d0c1" id="r_a0a3c2a70b4a2bf7be631f51b8312d0c1"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classbool.html">bool</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0a3c2a70b4a2bf7be631f51b8312d0c1">undo</a> (const std::vector&lt; <a class="el" href="structplansys2_1_1FactChange.html">FactChange</a> &gt; &amp;changes, std::shared_ptr&lt; <a class="el" href="classplansys2_1_1ProblemExpertClient.html">plansys2::ProblemExpertClient</a> &gt; problem_client, std::vector&lt; std::string &gt; *kept=nullptr)</td></tr>
 <tr class="memdesc:a0a3c2a70b4a2bf7be631f51b8312d0c1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Take back the changes recorded by apply, in reverse order.  <br /></td></tr>
 <tr class="separator:a0a3c2a70b4a2bf7be631f51b8312d0c1"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a96c396939cdd948c6180e5a3a7dddd1d" id="r_a96c396939cdd948c6180e5a3a7dddd1d"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classbool.html">bool</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a96c396939cdd948c6180e5a3a7dddd1d">undo_in_state</a> (const std::vector&lt; <a class="el" href="structplansys2_1_1FactChange.html">FactChange</a> &gt; &amp;changes, std::vector&lt; <a class="el" href="classplansys2_1_1Predicate.html">plansys2::Predicate</a> &gt; &amp;predicates, std::vector&lt; <a class="el" href="classplansys2_1_1Function.html">plansys2::Function</a> &gt; &amp;functions)</td></tr>
+<tr class="memdesc:a96c396939cdd948c6180e5a3a7dddd1d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Take back changes in a state, the latest first: the state as it was before them.  <br /></td></tr>
+<tr class="separator:a96c396939cdd948c6180e5a3a7dddd1d"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a8da0dfc84bdafbecbae67157177eb430" id="r_a8da0dfc84bdafbecbae67157177eb430"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8da0dfc84bdafbecbae67157177eb430">unique_node_name</a> (const std::string &amp;base)</td></tr>
 <tr class="memdesc:a8da0dfc84bdafbecbae67157177eb430"><td class="mdescLeft">&#160;</td><td class="mdescRight">A node name that no other node has: the base, the process and a count.  <br /></td></tr>
 <tr class="separator:a8da0dfc84bdafbecbae67157177eb430"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -2333,6 +2342,36 @@ template&lt;typename ResponseT &gt; </div>
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>bool false if the problem expert did not take some of the changes back. </dd></dl>
+
+</div>
+</div>
+<a id="a96c396939cdd948c6180e5a3a7dddd1d" name="a96c396939cdd948c6180e5a3a7dddd1d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a96c396939cdd948c6180e5a3a7dddd1d">&#9670;&#160;</a></span>undo_in_state()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="classbool.html">bool</a> undo_in_state </td>
+          <td>(</td>
+          <td class="paramtype">const std::vector&lt; <a class="el" href="structplansys2_1_1FactChange.html">FactChange</a> &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>changes</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::vector&lt; <a class="el" href="classplansys2_1_1Predicate.html">plansys2::Predicate</a> &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>predicates</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::vector&lt; <a class="el" href="classplansys2_1_1Function.html">plansys2::Function</a> &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>functions</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Take back changes in a state, the latest first: the state as it was before them. </p>
+<p>A fact added or deleted and an increase or a decrease are taken back whatever else changed since. An assignment only if the fluent still has the value it was given.</p>
+<dl class="section return"><dt>Returns</dt><dd>Whether every change was taken back: the state is exactly the one before them. </dd></dl>
 
 </div>
 </div>

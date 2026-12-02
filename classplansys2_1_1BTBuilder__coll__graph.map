@@ -1,5 +1,11 @@
 <map id="BTBuilder" name="BTBuilder">
-<area shape="rect" id="Node000001" title="Interface for behavior tree builder implementations." alt="" coords="5,94,84,120"/>
-<area shape="rect" id="Node000002" href="$classint.html" title=" " alt="" coords="25,5,64,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="47,47,47,94,42,94,42,47"/>
+<area shape="rect" id="Node000001" title="Interface for behavior tree builder implementations." alt="" coords="354,97,432,122"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="40,14,135,40"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="151,28,237,40,285,50,331,66,356,79,377,94,374,98,353,84,329,71,283,56,236,45,150,33"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="31,63,144,89"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="160,81,354,103,353,108,160,87"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="5,114,170,169"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="185,132,329,118,353,114,354,119,330,123,185,138"/>
+<area shape="rect" id="Node000005" href="$classint.html" title=" " alt="" coords="68,194,107,220"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="122,201,217,186,274,171,329,151,354,137,375,121,378,125,357,141,331,156,275,177,218,191,123,206"/>
 </map>

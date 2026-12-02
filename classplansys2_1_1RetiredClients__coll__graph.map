@@ -1,0 +1,7 @@
+<map id="RetiredClients" name="RetiredClients">
+<area shape="rect" id="Node000001" title="The clients that calls without answer left behind, kept alive for a while." alt="" coords="32,94,134,120"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,76,31"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="52,44,63,69,77,93,73,95,58,71,47,47"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="100,5,155,31"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="117,46,92,95,87,92,112,44"/>
+</map>

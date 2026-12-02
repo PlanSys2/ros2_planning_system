@@ -20,9 +20,15 @@ var searchData=
   ['domain_5ffile_17',['domain_file',['../structparser_1_1pddl_1_1BankCase.html#a317072802fd441b4d7235bb532189d09',1,'parser::pddl::BankCase']]],
   ['domain_5fnode_5f_18',['domain_node_',['../classExecutorGoalHandlingTest.html#aa889ce48980bdbced884a9d36f3f42d1',1,'ExecutorGoalHandlingTest::domain_node_'],['../classExecutorLifecycleTest.html#aa889ce48980bdbced884a9d36f3f42d1',1,'ExecutorLifecycleTest::domain_node_'],['../classExecutorStnTest.html#aa889ce48980bdbced884a9d36f3f42d1',1,'ExecutorStnTest::domain_node_'],['../classPlanSetupErrorsTest.html#aa889ce48980bdbced884a9d36f3f42d1',1,'PlanSetupErrorsTest::domain_node_'],['../classSTNBTBuilderTest.html#aa889ce48980bdbced884a9d36f3f42d1',1,'STNBTBuilderTest::domain_node_'],['../classCheckInExpertTest.html#aa889ce48980bdbced884a9d36f3f42d1',1,'CheckInExpertTest::domain_node_'],['../classDomainChangeTest.html#aa889ce48980bdbced884a9d36f3f42d1',1,'DomainChangeTest::domain_node_'],['../classEffectUndoTest.html#aa889ce48980bdbced884a9d36f3f42d1',1,'EffectUndoTest::domain_node_']]],
   ['domain_5fsub_5f_19',['domain_sub_',['../classplansys2_1_1ExecutorNode.html#acdf1e4c4f44af774a47c73c5b3167f66',1,'plansys2::ExecutorNode']]],
-  ['dotgraph_5fpub_5f_20',['dotgraph_pub_',['../classplansys2_1_1ExecutorNode.html#a83eace2b74fd1e34dd73e0687dee915e',1,'plansys2::ExecutorNode']]],
-  ['duration_21',['duration',['../structplansys2_1_1ActionExecutionInfo.html#ab9f68ef753113e9b47b3363a00156209',1,'plansys2::ActionExecutionInfo::duration'],['../structplansys2_1_1ActionStamped.html#ab9f68ef753113e9b47b3363a00156209',1,'plansys2::ActionStamped::duration']]],
-  ['duration_5foverrun_5fpercentage_22',['duration_overrun_percentage',['../structplansys2_1_1ActionExecutionInfo.html#ace263b332c5523a8db6d77058e5027cb',1,'plansys2::ActionExecutionInfo']]],
-  ['durationconstraints_23',['durationConstraints',['../classparser_1_1pddl_1_1TemporalAction.html#a3c6a1cf0853801373f21db8087e3c1c8',1,'parser::pddl::TemporalAction']]],
-  ['durationexpr_24',['durationExpr',['../classparser_1_1pddl_1_1TemporalAction.html#aeb535d91492819e75489ca51a9292c48',1,'parser::pddl::TemporalAction']]]
+  ['done_5fend_5fchanges_20',['done_end_changes',['../structplansys2_1_1ActionExecutionInfo.html#a6d7188b9ebb8f5399f7f03df214466a7',1,'plansys2::ActionExecutionInfo']]],
+  ['done_5fitems_21',['done_items',['../structplansys2_1_1PlanRuntineInfo.html#a614a37eeae4d52d99827290a305ff787',1,'plansys2::PlanRuntineInfo']]],
+  ['done_5fitems_5f_22',['done_items_',['../classplansys2_1_1BTBuilder.html#a4bc8812ba0df74bebdd90ed0c7ce5e73',1,'plansys2::BTBuilder']]],
+  ['done_5forder_23',['done_order',['../structplansys2_1_1PlanRuntineInfo.html#a2f33d894463f069fca67a8a9bc197f11',1,'plansys2::PlanRuntineInfo']]],
+  ['done_5forder_5f_24',['done_order_',['../classplansys2_1_1BTBuilder.html#a358b2a3bea51994d1d0b17de3ae7efa1',1,'plansys2::BTBuilder']]],
+  ['done_5fstart_5fchanges_25',['done_start_changes',['../structplansys2_1_1ActionExecutionInfo.html#adf79b4a5c4fe23e43e95f9cea7461edc',1,'plansys2::ActionExecutionInfo']]],
+  ['dotgraph_5fpub_5f_26',['dotgraph_pub_',['../classplansys2_1_1ExecutorNode.html#a83eace2b74fd1e34dd73e0687dee915e',1,'plansys2::ExecutorNode']]],
+  ['duration_27',['duration',['../structplansys2_1_1ActionExecutionInfo.html#ab9f68ef753113e9b47b3363a00156209',1,'plansys2::ActionExecutionInfo::duration'],['../structplansys2_1_1ActionStamped.html#ab9f68ef753113e9b47b3363a00156209',1,'plansys2::ActionStamped::duration']]],
+  ['duration_5foverrun_5fpercentage_28',['duration_overrun_percentage',['../structplansys2_1_1ActionExecutionInfo.html#ace263b332c5523a8db6d77058e5027cb',1,'plansys2::ActionExecutionInfo']]],
+  ['durationconstraints_29',['durationConstraints',['../classparser_1_1pddl_1_1TemporalAction.html#a3c6a1cf0853801373f21db8087e3c1c8',1,'parser::pddl::TemporalAction']]],
+  ['durationexpr_30',['durationExpr',['../classparser_1_1pddl_1_1TemporalAction.html#aeb535d91492819e75489ca51a9292c48',1,'parser::pddl::TemporalAction']]]
 ];

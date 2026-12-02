@@ -107,19 +107,25 @@ Collaboration diagram for DestructionProbeBTBuilder:</div>
 <div class="dyncontent">
 <div class="center"><img src="classDestructionProbeBTBuilder__coll__graph.png" border="0" usemap="#aDestructionProbeBTBuilder_coll__map" alt="Collaboration graph"/></div>
 <map name="aDestructionProbeBTBuilder_coll__map" id="aDestructionProbeBTBuilder_coll__map">
-<area shape="rect" title=" " alt="" coords="743,90,921,116"/>
-<area shape="rect" href="classplansys2_1_1SimpleBTBuilder.html" title="Simple implementation of a behavior tree builder." alt="" coords="575,90,693,116"/>
-<area shape="poly" title=" " alt="" coords="709,100,742,100,742,106,709,106"/>
-<area shape="rect" href="classplansys2_1_1BTBuilder.html" title="Interface for behavior tree builder implementations." alt="" coords="277,8,355,33"/>
-<area shape="poly" title=" " alt="" coords="370,23,456,35,552,59,612,87,610,92,550,64,455,41,370,28"/>
-<area shape="rect" href="classint.html" title=" " alt="" coords="5,8,44,33"/>
-<area shape="poly" title=" " alt="" coords="60,18,276,18,276,23,60,23"/>
-<area shape="rect" title=" " alt="" coords="228,57,404,82"/>
-<area shape="poly" title=" " alt="" coords="420,78,575,94,574,99,419,83"/>
-<area shape="rect" title=" " alt="" coords="234,107,398,163"/>
-<area shape="poly" title=" " alt="" coords="413,125,551,111,575,108,575,114,551,117,414,130"/>
-<area shape="rect" title=" " alt="" coords="289,188,343,213"/>
-<area shape="poly" title=" " alt="" coords="358,196,448,186,500,175,550,159,587,137,617,114,620,118,590,142,552,163,501,180,449,191,358,202"/>
+<area shape="rect" title=" " alt="" coords="869,173,1047,198"/>
+<area shape="rect" href="classplansys2_1_1SimpleBTBuilder.html" title="Simple implementation of a behavior tree builder." alt="" coords="701,173,819,198"/>
+<area shape="poly" title=" " alt="" coords="835,183,868,183,868,188,835,188"/>
+<area shape="rect" href="classplansys2_1_1BTBuilder.html" title="Interface for behavior tree builder implementations." alt="" coords="403,90,481,116"/>
+<area shape="poly" title=" " alt="" coords="496,105,582,118,678,142,738,170,736,174,676,147,581,123,496,110"/>
+<area shape="rect" title=" " alt="" coords="40,9,135,34"/>
+<area shape="poly" title=" " alt="" coords="151,26,237,39,330,59,410,87,409,92,329,64,236,44,150,31"/>
+<area shape="rect" title=" " alt="" coords="31,58,144,84"/>
+<area shape="poly" title=" " alt="" coords="160,75,403,97,402,102,159,80"/>
+<area shape="rect" title=" " alt="" coords="5,108,170,164"/>
+<area shape="poly" title=" " alt="" coords="185,124,402,104,403,109,185,130"/>
+<area shape="rect" href="classint.html" title=" " alt="" coords="68,189,107,214"/>
+<area shape="poly" title=" " alt="" coords="122,196,218,180,274,165,328,144,340,134,352,124,401,107,403,112,355,129,343,139,331,148,276,170,219,185,123,201"/>
+<area shape="rect" title=" " alt="" coords="354,139,530,165"/>
+<area shape="poly" title=" " alt="" coords="545,160,701,177,700,182,545,166"/>
+<area shape="rect" title=" " alt="" coords="360,190,524,245"/>
+<area shape="poly" title=" " alt="" coords="539,207,677,194,700,191,701,196,677,199,540,212"/>
+<area shape="rect" title=" " alt="" coords="415,270,468,296"/>
+<area shape="poly" title=" " alt="" coords="484,279,574,269,626,258,676,241,713,220,743,197,746,201,716,224,678,246,627,263,575,274,484,284"/>
 </map>
 <center><span class="legend">[<a href="graph_legend.html">legend</a>]</span></center></div>
 <table class="memberdecls">
@@ -152,12 +158,21 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a12c176294b5c26ca4a74c32ed180a068 inherit pub_methods_classplansys2_1_1BTBuilder" id="r_a12c176294b5c26ca4a74c32ed180a068"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classint.html">int</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classplansys2_1_1BTBuilder.html#a12c176294b5c26ca4a74c32ed180a068">get_action_time_precision</a> () const</td></tr>
 <tr class="memdesc:a12c176294b5c26ca4a74c32ed180a068 inherit pub_methods_classplansys2_1_1BTBuilder"><td class="mdescLeft">&#160;</td><td class="mdescRight">Decimals of the times in the action ids, as given to initialize.  <br /></td></tr>
 <tr class="separator:a12c176294b5c26ca4a74c32ed180a068 inherit pub_methods_classplansys2_1_1BTBuilder"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a4722b0ede15fde8dec3dc4b79256e6cd inherit pub_methods_classplansys2_1_1BTBuilder" id="r_a4722b0ede15fde8dec3dc4b79256e6cd"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classplansys2_1_1BTBuilder.html#a4722b0ede15fde8dec3dc4b79256e6cd">set_action_map</a> (std::shared_ptr&lt; std::map&lt; std::string, <a class="el" href="structplansys2_1_1ActionExecutionInfo.html">ActionExecutionInfo</a> &gt; &gt; action_map)</td></tr>
+<tr class="memdesc:a4722b0ede15fde8dec3dc4b79256e6cd inherit pub_methods_classplansys2_1_1BTBuilder"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the actions of the plan as the executor has them, by their ids: what each one requires and does.  <br /></td></tr>
+<tr class="separator:a4722b0ede15fde8dec3dc4b79256e6cd inherit pub_methods_classplansys2_1_1BTBuilder"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aed032a39047201205eae57040a67544a inherit pub_methods_classplansys2_1_1BTBuilder" id="r_aed032a39047201205eae57040a67544a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classplansys2_1_1BTBuilder.html#aed032a39047201205eae57040a67544a">set_clients</a> (std::shared_ptr&lt; <a class="el" href="classplansys2_1_1DomainExpertClient.html">plansys2::DomainExpertClient</a> &gt; <a class="el" href="classplansys2_1_1BTBuilder.html#ac112d607051000a90f75129505eb0177">domain_client</a>, std::shared_ptr&lt; <a class="el" href="classplansys2_1_1ProblemExpertClient.html">plansys2::ProblemExpertClient</a> &gt; <a class="el" href="classplansys2_1_1BTBuilder.html#a00cf7b0ed017e96e8a59a3f03a563965">problem_client</a>)</td></tr>
 <tr class="memdesc:aed032a39047201205eae57040a67544a inherit pub_methods_classplansys2_1_1BTBuilder"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the clients the builder uses: those of its executor, on the executor's node.  <br /></td></tr>
 <tr class="separator:aed032a39047201205eae57040a67544a inherit pub_methods_classplansys2_1_1BTBuilder"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a8de6af8a43840e184a9f7f50440d840f inherit pub_methods_classplansys2_1_1BTBuilder" id="r_a8de6af8a43840e184a9f7f50440d840f"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classplansys2_1_1BTBuilder.html#a8de6af8a43840e184a9f7f50440d840f">set_done_items</a> (std::set&lt; size_t &gt; items)</td></tr>
+<tr class="memdesc:a8de6af8a43840e184a9f7f50440d840f inherit pub_methods_classplansys2_1_1BTBuilder"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the actions of the plan (indices of its items) that are already done.  <br /></td></tr>
+<tr class="separator:a8de6af8a43840e184a9f7f50440d840f inherit pub_methods_classplansys2_1_1BTBuilder"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a39c9d14b109758533b2614565f4a338b inherit pub_methods_classplansys2_1_1BTBuilder" id="r_a39c9d14b109758533b2614565f4a338b"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classplansys2_1_1BTBuilder.html#a39c9d14b109758533b2614565f4a338b">set_initial_state</a> (std::vector&lt; <a class="el" href="classplansys2_1_1Predicate.html">plansys2::Predicate</a> &gt; predicates, std::vector&lt; <a class="el" href="classplansys2_1_1Function.html">plansys2::Function</a> &gt; functions)</td></tr>
 <tr class="memdesc:a39c9d14b109758533b2614565f4a338b inherit pub_methods_classplansys2_1_1BTBuilder"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the state the plan starts from, instead of the current one.  <br /></td></tr>
 <tr class="separator:a39c9d14b109758533b2614565f4a338b inherit pub_methods_classplansys2_1_1BTBuilder"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a3beb78e9b69ff3ebd476c8eed00537e8 inherit pub_methods_classplansys2_1_1BTBuilder" id="r_a3beb78e9b69ff3ebd476c8eed00537e8"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classplansys2_1_1BTBuilder.html#a3beb78e9b69ff3ebd476c8eed00537e8">set_taken_place</a> (std::set&lt; size_t &gt; going_on, std::vector&lt; size_t &gt; done_order)</td></tr>
+<tr class="memdesc:a3beb78e9b69ff3ebd476c8eed00537e8 inherit pub_methods_classplansys2_1_1BTBuilder"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set what else of the plan has taken place already (a replan): the items whose action is under way and goes on, and the done items in the order in which they ended.  <br /></td></tr>
+<tr class="separator:a3beb78e9b69ff3ebd476c8eed00537e8 inherit pub_methods_classplansys2_1_1BTBuilder"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ab0976a6726435c6bbd7318bed8c476fb inherit pub_methods_classplansys2_1_1BTBuilder" id="r_ab0976a6726435c6bbd7318bed8c476fb"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classplansys2_1_1BTBuilder.html#ab0976a6726435c6bbd7318bed8c476fb">set_time_offset</a> (double seconds)</td></tr>
 <tr class="memdesc:ab0976a6726435c6bbd7318bed8c476fb inherit pub_methods_classplansys2_1_1BTBuilder"><td class="mdescLeft">&#160;</td><td class="mdescRight">How long ago the problem of the plan was read: its timed facts, written from now, are this much later in the time of the plan.  <br /></td></tr>
 <tr class="separator:ab0976a6726435c6bbd7318bed8c476fb inherit pub_methods_classplansys2_1_1BTBuilder"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -304,8 +319,16 @@ Additional Inherited Members</h2></td></tr>
 <tr class="memitem:a3ac37e398accc59e0d826bacd9c19a7f inherit pro_attribs_classplansys2_1_1SimpleBTBuilder" id="r_a3ac37e398accc59e0d826bacd9c19a7f"><td class="memItemLeft" align="right" valign="top">std::map&lt; std::string, std::vector&lt; <a class="el" href="classplansys2__msgs_1_1msg_1_1Tree.html">plansys2_msgs::msg::Tree</a> &gt; &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classplansys2_1_1SimpleBTBuilder.html#a3ac37e398accc59e0d826bacd9c19a7f">when_requirements_</a></td></tr>
 <tr class="separator:a3ac37e398accc59e0d826bacd9c19a7f inherit pro_attribs_classplansys2_1_1SimpleBTBuilder"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="inherit_header pro_attribs_classplansys2_1_1BTBuilder"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_attribs_classplansys2_1_1BTBuilder')"><img src="closed.png" alt="-"/>&#160;Protected Attributes inherited from <a class="el" href="classplansys2_1_1BTBuilder.html">BTBuilder</a></td></tr>
+<tr class="memitem:abdd13f6fed3efc312a287048ce42eddc inherit pro_attribs_classplansys2_1_1BTBuilder" id="r_abdd13f6fed3efc312a287048ce42eddc"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; std::map&lt; std::string, <a class="el" href="structplansys2_1_1ActionExecutionInfo.html">ActionExecutionInfo</a> &gt; &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classplansys2_1_1BTBuilder.html#abdd13f6fed3efc312a287048ce42eddc">action_map_</a></td></tr>
+<tr class="separator:abdd13f6fed3efc312a287048ce42eddc inherit pro_attribs_classplansys2_1_1BTBuilder"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ab0243c71d78858105ef39bbb8666fbbc inherit pro_attribs_classplansys2_1_1BTBuilder" id="r_ab0243c71d78858105ef39bbb8666fbbc"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classint.html">int</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classplansys2_1_1BTBuilder.html#ab0243c71d78858105ef39bbb8666fbbc">action_time_precision_</a> = 3</td></tr>
 <tr class="separator:ab0243c71d78858105ef39bbb8666fbbc inherit pro_attribs_classplansys2_1_1BTBuilder"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a4bc8812ba0df74bebdd90ed0c7ce5e73 inherit pro_attribs_classplansys2_1_1BTBuilder" id="r_a4bc8812ba0df74bebdd90ed0c7ce5e73"><td class="memItemLeft" align="right" valign="top">std::set&lt; size_t &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classplansys2_1_1BTBuilder.html#a4bc8812ba0df74bebdd90ed0c7ce5e73">done_items_</a></td></tr>
+<tr class="separator:a4bc8812ba0df74bebdd90ed0c7ce5e73 inherit pro_attribs_classplansys2_1_1BTBuilder"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a358b2a3bea51994d1d0b17de3ae7efa1 inherit pro_attribs_classplansys2_1_1BTBuilder" id="r_a358b2a3bea51994d1d0b17de3ae7efa1"><td class="memItemLeft" align="right" valign="top">std::vector&lt; size_t &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classplansys2_1_1BTBuilder.html#a358b2a3bea51994d1d0b17de3ae7efa1">done_order_</a></td></tr>
+<tr class="separator:a358b2a3bea51994d1d0b17de3ae7efa1 inherit pro_attribs_classplansys2_1_1BTBuilder"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a6e5788730a714f1cad042725b19d3184 inherit pro_attribs_classplansys2_1_1BTBuilder" id="r_a6e5788730a714f1cad042725b19d3184"><td class="memItemLeft" align="right" valign="top">std::set&lt; size_t &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classplansys2_1_1BTBuilder.html#a6e5788730a714f1cad042725b19d3184">going_on_items_</a></td></tr>
+<tr class="separator:a6e5788730a714f1cad042725b19d3184 inherit pro_attribs_classplansys2_1_1BTBuilder"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <h2 class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="aa955ffeeb91a3056e804f97a91e7e070" name="aa955ffeeb91a3056e804f97a91e7e070"></a>
