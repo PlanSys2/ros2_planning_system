@@ -318,6 +318,15 @@ public:
   void set_done_items(std::set<size_t> items) {done_items_ = std::move(items);}
 
   /**
+   * @brief Set the actions of the plan as the executor has them, by their ids: what each one
+   *        requires and does. A builder that orders what interferes needs them.
+   */
+  void set_action_map(std::shared_ptr<std::map<std::string, ActionExecutionInfo>> action_map)
+  {
+    action_map_ = action_map;
+  }
+
+  /**
    * @brief How long ago the problem of the plan was read: its timed facts, written from now,
    *        are this much later in the time of the plan.
    */
@@ -332,6 +341,8 @@ public:
 protected:
   // The items of the plan that are already done (a replan)
   std::set<size_t> done_items_;
+  // The actions of the plan, if the executor gave them
+  std::shared_ptr<std::map<std::string, ActionExecutionInfo>> action_map_;
 
   // Decimals of the action ids; the executor gives its action_time_precision to initialize
   int action_time_precision_ = 3;

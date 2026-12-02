@@ -19,6 +19,7 @@
 #include <memory>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "plansys2_executor/BTBuilder.hpp"
@@ -62,6 +63,26 @@ public:
     std::shared_ptr<std::map<std::string, ActionExecutionInfo>> action_map,
     bool enable_legend = false, bool enable_print_graph = false) override;
 
+  /// @brief The facts a happening of the plan (the start or the end of an action, the check
+  /// of a method) reads and writes: "name arg1 arg2", or the bare name for all of its facts.
+  struct Facts
+  {
+    std::set<std::string> reads;
+    std::set<std::string> writes;
+    bool unknown = false;  ///< Nothing is known of it: it may read and write anything
+
+    /// @brief Whether the order of the two matters: one writes what the other reads or writes.
+    bool interferes(const Facts & other) const;
+  };
+
+  /// @brief The facts of the start and of the end of each action of the plan, instead of
+  /// those read from the actions the executor gave. Without either, nothing is known of them
+  /// and every two happenings are taken to interfere.
+  void set_item_facts(std::vector<std::pair<Facts, Facts>> facts) {given_facts_ = std::move(facts);}
+
+  /// @brief The facts in a condition (all read) or in an effect (all written).
+  static Facts facts_of(const plansys2_msgs::msg::Tree & tree, bool effect);
+
   /// @brief Whether the subtasks of a method are totally ordered by `ordering` (pairs, one
   /// after the other), and in which order.
   static std::optional<std::vector<size_t>> total_order(
@@ -86,6 +107,15 @@ protected:
   std::map<std::string, const plansys2_msgs::msg::PlanTask *> tasks_;
   std::vector<std::vector<size_t>> waits_;  // per item: the items it waits for
   std::vector<std::vector<std::string>> checks_;  // per item: the method checks it waits for
+  // What the plan orders by its times and the tree would not: happenings of actions that
+  // overlap, and checks of methods applied while an action runs. Only if they interfere
+  void order_what_interferes();
+  bool ends_before(size_t j, size_t i) const;  // j ends by the start of i
+  std::optional<std::vector<std::pair<Facts, Facts>>> given_facts_;
+  std::vector<std::pair<Facts, Facts>> facts_;  // per item: of its start and of its end
+  std::vector<std::string> before_start_;  // per item: more waits before it starts, as XML
+  std::vector<std::string> before_end_;    // per item: waits before its end, as XML
+  std::map<std::string, std::string> before_check_;  // per task: waits before its check
 };
 
 }  // namespace plansys2

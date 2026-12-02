@@ -547,6 +547,7 @@ ExecutorNode::get_tree_from_plan(
     bt_builder->set_initial_state(initial_state->first, initial_state->second);
   }
   bt_builder->set_done_items(runtime_info.done_items);
+  bt_builder->set_action_map(runtime_info.action_map);
 
   if (bt_builder_plugin == "STNBTBuilder") {
     // Start and end of each action are separate BT units
@@ -601,6 +602,7 @@ ExecutorNode::get_tree_from_plan(
   factory.registerNodeType<CheckTimeout>("CheckTimeout");
   factory.registerNodeType<CheckMethodPrecondition>("CheckMethodPrecondition");
   factory.registerNodeType<WaitMethodCheck>("WaitMethodCheck");
+  factory.registerNodeType<WaitActionStart>("WaitActionStart");
 
   auto blackboard = BT::Blackboard::create();
 

@@ -74,10 +74,181 @@ WAIT_PREV_ACTIONS
       <CheckOverAllReq action="ACTION_ID"/>
       <ExecuteAction action="ACTION_ID"/>
   </ReactiveSequence>
+WAIT_BEFORE_END
   <CheckAtEndReq action="ACTION_ID"/>
   <ApplyAtEndEffect action="ACTION_ID"/>
 </Sequence>
 )"""";
+}
+
+namespace
+{
+
+// "name arg1 arg2", or the bare name if an argument is a variable (inside a quantifier)
+std::string fact_key(const plansys2_msgs::msg::Node & node)
+{
+  std::string key = node.name;
+  for (const auto & param : node.parameters) {
+    if (param.name.empty() || param.name.front() == '?') {
+      return node.name;
+    }
+    key += " " + param.name;
+  }
+  return key;
+}
+
+std::string name_of(const std::string & key) {return key.substr(0, key.find(' '));}
+
+bool touch(const std::set<std::string> & a, const std::set<std::string> & b)
+{
+  for (const auto & x : a) {
+    // The same fact, or all the facts of its name on one side
+    if (b.count(x) > 0 || b.count(name_of(x)) > 0) {
+      return true;
+    }
+    if (x.find(' ') == std::string::npos) {
+      for (const auto & y : b) {
+        if (name_of(y) == x) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+}  // namespace
+
+bool HTNBTBuilder::Facts::interferes(const Facts & other) const
+{
+  if (unknown || other.unknown) {
+    return true;
+  }
+  return touch(writes, other.writes) || touch(writes, other.reads) || touch(reads, other.writes);
+}
+
+HTNBTBuilder::Facts HTNBTBuilder::facts_of(const plansys2_msgs::msg::Tree & tree, bool effect)
+{
+  Facts facts;
+  for (const auto & node : tree.nodes) {
+    if (node.node_type == plansys2_msgs::msg::Node::PREDICATE ||
+      node.node_type == plansys2_msgs::msg::Node::FUNCTION)
+    {
+      // In an effect every fact counts as written: those it only reads (a condition of a
+      // conditional effect, the terms of an expression) are few, and this is the safe side
+      (effect ? facts.writes : facts.reads).insert(fact_key(node));
+    }
+  }
+  return facts;
+}
+
+bool HTNBTBuilder::ends_before(size_t j, size_t i) const
+{
+  const auto & a = plan_.items[j];
+  const auto & b = plan_.items[i];
+  return a.time + a.duration <= b.time + kSame && (a.time < b.time - kSame || j < i);
+}
+
+void HTNBTBuilder::order_what_interferes()
+{
+  const size_t n = plan_.items.size();
+  before_start_.assign(n, "");
+  before_end_.assign(n, "");
+  before_check_.clear();
+
+  // What each happening reads and writes: given, from the actions of the executor, or unknown
+  Facts unknown;
+  unknown.unknown = true;
+  facts_.assign(n, {unknown, unknown});
+  std::set<std::string> derived;
+  if (given_facts_ && given_facts_->size() == n) {
+    facts_ = *given_facts_;
+  } else if (action_map_) {
+    for (const auto & d : domain_client()->getDerivedPredicates()) {
+      derived.insert(d.predicate.name);
+    }
+    for (size_t i = 0; i < n; ++i) {
+      const auto found = action_map_->find(to_action_id(plan_.items[i], action_time_precision_));
+      if (found == action_map_->end() || found->second.action_info.is_empty()) {
+        continue;
+      }
+      const auto & info = found->second.action_info;
+      auto add = [](Facts & to, const Facts & from) {
+          to.reads.insert(from.reads.begin(), from.reads.end());
+          to.writes.insert(from.writes.begin(), from.writes.end());
+        };
+      Facts start, end;
+      add(start, facts_of(info.get_at_start_requirements(), false));
+      add(start, facts_of(info.get_overall_requirements(), false));
+      add(start, facts_of(info.get_at_start_effects(), true));
+      add(end, facts_of(info.get_at_end_requirements(), false));
+      add(end, facts_of(info.get_overall_requirements(), false));
+      add(end, facts_of(info.get_at_end_effects(), true));
+      facts_[i] = {start, end};
+    }
+  }
+  // What reads a derived predicate reads what it is derived from: anything, for what we know
+  auto reads_derived = [&](const Facts & f) {
+      return std::any_of(
+        f.reads.begin(), f.reads.end(), [&](const std::string & key) {
+          return derived.count(name_of(key)) > 0;
+        });
+    };
+  for (auto & [start, end] : facts_) {
+    start.unknown = start.unknown || reads_derived(start);
+    end.unknown = end.unknown || reads_derived(end);
+  }
+
+  auto id = [&](size_t i) {return escaped(to_action_id(plan_.items[i], action_time_precision_));};
+  auto wait_start = [&](size_t j) {
+      return add_tabs(1) + "<WaitActionStart action=\"" + id(j) + "\"/>\n";
+    };
+  auto wait_end = [&](size_t j) {
+      return add_tabs(1) + "<WaitAction action=\"" + id(j) + "\"/>\n";
+    };
+  auto start_of = [&](size_t i) {return static_cast<double>(plan_.items[i].time);};
+  auto end_of = [&](size_t i) {
+      return static_cast<double>(plan_.items[i].time) + plan_.items[i].duration;
+    };
+
+  // Two actions that overlap: the tree orders neither, and the plan orders their starts and
+  // their ends by its times
+  for (size_t i = 0; i < n; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      if (i == j || ends_before(j, i) || ends_before(i, j)) {
+        continue;
+      }
+      // What of j comes before what of i
+      if (start_of(j) < start_of(i) - kSame && facts_[j].first.interferes(facts_[i].first)) {
+        before_start_[i] += wait_start(j);
+      }
+      if (start_of(j) < end_of(i) - kSame && facts_[j].first.interferes(facts_[i].second)) {
+        before_end_[i] += wait_start(j);
+      }
+      if (end_of(j) < end_of(i) - kSame && facts_[j].second.interferes(facts_[i].second)) {
+        before_end_[i] += wait_end(j);
+      }
+    }
+  }
+
+  // A method applied while an action runs: after its start, before its end
+  for (const auto & task : plan_.tasks) {
+    if (!checked_in_tree(task)) {
+      continue;
+    }
+    Facts check = facts_of(parser::pddl::fromString(task.precondition), false);
+    check.unknown = reads_derived(check);
+    for (size_t i = 0; i < n; ++i) {
+      if (start_of(i) < task.applied - kSame && end_of(i) > task.applied + kSame) {
+        if (facts_[i].first.interferes(check)) {
+          before_check_[task.id] += add_tabs(1) + "<WaitActionStart action=\"" + id(i) + "\"/>\n";
+        }
+        if (facts_[i].second.interferes(check)) {
+          before_end_[i] += add_tabs(1) + "<WaitMethodCheck id=\"" + escaped(task.id) + "\"/>\n";
+        }
+      }
+    }
+  }
 }
 
 std::optional<std::vector<size_t>> HTNBTBuilder::total_order(
@@ -166,7 +337,21 @@ std::string HTNBTBuilder::action_xml(size_t item, int depth) const
   for (const auto & id : checks_[item]) {
     waits += add_tabs(1) + "<WaitMethodCheck id=\"" + escaped(id) + "\"/>\n";
   }
+  waits += before_start_[item];
   replace(text, "WAIT_PREV_ACTIONS", waits);
+  // Before its end: where the template says, or before its at end requirements
+  if (text.find("WAIT_BEFORE_END") != std::string::npos) {
+    replace(text, "WAIT_BEFORE_END", before_end_[item]);
+  } else if (!before_end_[item].empty()) {
+    auto at = text.find("<CheckAtEndReq");
+    at = at != std::string::npos ? at : text.find("<ApplyAtEndEffect");
+    if (at == std::string::npos) {
+      std::cerr << "HTNBTBuilder: the action tree has no at end effects to wait before" <<
+        std::endl;
+    } else {
+      text.insert(text.rfind('\n', at) + 1, before_end_[item]);
+    }
+  }
   std::string out;
   std::istringstream lines(text);
   for (std::string line; std::getline(lines, line); ) {
@@ -228,6 +413,13 @@ std::string HTNBTBuilder::task_xml(const std::string & id, int depth) const
   if (checked_in_tree(task)) {
     // In the state the plan applied the method in: once what ended by then has ended
     out += waits_xml(ended_by(task.applied, plan_.items.size()), depth + 1);
+    const auto more = before_check_.find(task.id);
+    if (more != before_check_.end()) {
+      std::istringstream lines(more->second);
+      for (std::string line; std::getline(lines, line); ) {
+        out += add_tabs(depth) + line + "\n";
+      }
+    }
     out += add_tabs(depth + 1) + "<CheckMethodPrecondition task=\"" + escaped(task.task) +
       "\" method=\"" + escaped(task.method) + "\" precondition=\"" +
       escaped(task.precondition) + "\" id=\"" + escaped(task.id) + "\"/>\n";
@@ -288,6 +480,7 @@ std::string HTNBTBuilder::get_tree(const plansys2_msgs::msg::Plan & current_plan
   for (size_t i = 0; i < plan_.items.size(); ++i) {
     checks_[i] = checks_before(i);
   }
+  order_what_interferes();
   return std::string("<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n") +
          add_tabs(1) + "<BehaviorTree ID=\"MainTree\">\n" +
          task_xml(plan_.tasks.front().id, 2) +

@@ -79,6 +79,27 @@ private:
   bool waiting_reported_ {false};  // Its wait, once
 };
 
+/**
+ * @class plansys2::WaitActionStart
+ * @brief Waits for the start of an action: for its at start effects to be applied.
+ */
+class WaitActionStart : public BT::ActionNodeBase
+{
+public:
+  WaitActionStart(const std::string & xml_tag_name, const BT::NodeConfig & conf);
+
+  void halt() {}
+  BT::NodeStatus tick() override;
+
+  static BT::PortsList providedPorts()
+  {
+    return BT::PortsList({BT::InputPort<std::string>("action", "Action whose start is awaited")});
+  }
+
+private:
+  std::shared_ptr<std::map<std::string, ActionExecutionInfo>> action_map_;
+};
+
 }  // namespace plansys2
 
 #endif  // PLANSYS2_EXECUTOR__BEHAVIOR_TREE__WAIT_ACTION_NODE_HPP_

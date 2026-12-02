@@ -268,6 +268,118 @@ TEST(htn_bt_builder, an_action_done_before_the_plan_arrived_is_not_in_the_tree)
   EXPECT_EQ(count(tree, "<ExecuteAction"), 3u) << tree;
 }
 
+namespace
+{
+
+using Facts = plansys2::HTNBTBuilder::Facts;
+
+Facts facts(const std::set<std::string> & reads, const std::set<std::string> & writes)
+{
+  Facts f;
+  f.reads = reads;
+  f.writes = writes;
+  return f;
+}
+
+// Two robots at once: a charges from 0 to 10, b moves from 2 to 6. One task, not ordered; a
+// method applied at 4, while both run
+plansys2_msgs::msg::Plan two_at_once()
+{
+  plansys2_msgs::msg::Plan plan;
+  plan.items = {item(0, "(charge r1)", 10), item(2, "(move r2 a b)", 4)};
+  plan.tasks = {
+    task("root", "", "", {"item:0", "item:1", "t"}),
+    task("t", "(report)", "m", {}, {}, "(charging r1)", 4.0)};
+  return plan;
+}
+
+// The line of the tree with `what`, and where it is; npos if it is not there
+size_t at(const std::string & tree, const std::string & what) {return tree.find(what);}
+
+}  // namespace
+
+TEST(htn_bt_builder, facts_that_interfere)
+{
+  const Facts moves = facts({"at r2 a"}, {"at r2 a", "at r2 b"});
+  EXPECT_TRUE(moves.interferes(facts({"at r2 b"}, {})));       // reads what it writes
+  EXPECT_TRUE(moves.interferes(facts({}, {"at r2 a"})));       // both write it
+  EXPECT_FALSE(moves.interferes(facts({"at r1 a"}, {"at r1 c"})));  // another robot
+  EXPECT_FALSE(facts({"at r2 a"}, {}).interferes(facts({"at r2 a"}, {})));  // both only read
+  // A fact inside a quantifier is all the facts of its name
+  EXPECT_TRUE(moves.interferes(facts({"at"}, {})));
+  EXPECT_FALSE(moves.interferes(facts({"battery"}, {})));
+  Facts unknown;
+  unknown.unknown = true;
+  EXPECT_TRUE(unknown.interferes(facts({}, {})));
+  // In a condition every fact is read; in an effect, written
+  const auto tree = parser::pddl::fromString("(and (at r2 a) (not (free r2)))");
+  EXPECT_EQ(plansys2::HTNBTBuilder::facts_of(tree, false).reads.count("at r2 a"), 1u);
+  EXPECT_EQ(plansys2::HTNBTBuilder::facts_of(tree, false).reads.count("free r2"), 1u);
+  EXPECT_TRUE(plansys2::HTNBTBuilder::facts_of(tree, false).writes.empty());
+  EXPECT_EQ(plansys2::HTNBTBuilder::facts_of(tree, true).writes.size(), 2u);
+}
+
+TEST(htn_bt_builder, actions_that_overlap_and_do_not_interfere_are_not_ordered)
+{
+  plansys2::HTNBTBuilder builder;
+  builder.initialize();
+  // Each robot its own facts; the method reads none of them
+  builder.set_item_facts(
+    {{facts({}, {"charging r1"}), facts({}, {"charging r1", "battery r1"})},
+      {facts({"at r2 a"}, {"at r2 a"}), facts({}, {"at r2 b"})}});
+  auto plan = two_at_once();
+  plan.tasks[1].precondition = "(ready)";
+  const std::string tree = builder.get_tree(plan);
+  EXPECT_EQ(count(tree, "<WaitActionStart"), 0u) << tree;
+  EXPECT_EQ(count(tree, "<WaitAction "), 0u) << tree;
+  EXPECT_EQ(count(tree, "<WaitMethodCheck"), 0u) << tree;
+}
+
+TEST(htn_bt_builder, happenings_that_interfere_keep_the_order_of_the_plan)
+{
+  plansys2::HTNBTBuilder builder;
+  builder.initialize();
+  // The move ends at 6 leaving the dock free; the charge, which ends at 10, takes it as it
+  // ends: its end waits for the end of the move, however soon the charger is done
+  builder.set_item_facts(
+    {{facts({}, {"charging r1"}), facts({"dock free"}, {"charging r1", "dock free"})},
+      {facts({"at r2 a"}, {"at r2 a"}), facts({}, {"at r2 b", "dock free"})}});
+  auto plan = two_at_once();
+  const std::string tree = builder.get_tree(plan);
+  // In the unit of the charge, before its end
+  const size_t charge = at(tree, "<Sequence name=\"(charge r1):0\"");
+  const size_t move = at(tree, "<Sequence name=\"(move r2 a b):2000\"");
+  ASSERT_NE(charge, std::string::npos) << tree;
+  ASSERT_NE(move, std::string::npos) << tree;
+  const size_t wait = at(tree, "<WaitAction action=\"(move r2 a b):2000\"");
+  ASSERT_NE(wait, std::string::npos) << tree;
+  EXPECT_GT(wait, at(tree, "<ExecuteAction action=\"(charge r1):0\""));
+  EXPECT_LT(wait, at(tree, "<ApplyAtEndEffect action=\"(charge r1):0\""));
+  // The method was applied while the charge ran, and reads what it does: its check waits for
+  // the charge to start, and the charge does not end before the check
+  const size_t check = at(tree, "<CheckMethodPrecondition");
+  const size_t started = at(tree, "<WaitActionStart action=\"(charge r1):0\"");
+  ASSERT_NE(started, std::string::npos) << tree;
+  EXPECT_LT(started, check);
+  const size_t checked = at(tree, "<WaitMethodCheck id=\"t\"");
+  ASSERT_NE(checked, std::string::npos) << tree;
+  EXPECT_GT(checked, at(tree, "<ExecuteAction action=\"(charge r1):0\""));
+  EXPECT_LT(checked, at(tree, "<ApplyAtEndEffect action=\"(charge r1):0\""));
+  // The move does nothing the method reads: neither waits for the other
+  EXPECT_EQ(count(tree, "<WaitActionStart action=\"(move r2 a b):2000\""), 0u) << tree;
+}
+
+TEST(htn_bt_builder, what_is_not_known_is_taken_to_interfere)
+{
+  plansys2::HTNBTBuilder builder;
+  builder.initialize();
+  const std::string tree = builder.get_tree(two_at_once());
+  // The move starts and ends after the charge started, and so is the method checked; the
+  // charge ends after the move ended
+  EXPECT_EQ(count(tree, "<WaitActionStart action=\"(charge r1):0\""), 3u) << tree;
+  EXPECT_EQ(count(tree, "<WaitAction action=\"(move r2 a b):2000\""), 1u) << tree;
+}
+
 TEST(htn_bt_builder, a_method_applied_as_an_action_ends_waits_for_it)
 {
   // The times of the items are float32: 101.011 + 5 is a little later than the time, a double,
@@ -396,6 +508,8 @@ TEST(htn_bt_builder, the_tree_is_the_decomposition)
   timed.items = {
     item(0, "(pick tiago cup kitchen)", 2), item(2, "(drop tiago cup bedroom)", 2),
     item(0, "(pick tiago book bedroom)", 1), item(1, "(drop tiago book kitchen)", 1)};
+  // Nothing of one delivery touches what the other does: only the order of the tasks counts
+  builder.set_item_facts(std::vector<std::pair<Facts, Facts>>(4));
   const std::string at_once = builder.get_tree(timed);
   EXPECT_EQ(count(at_once, "<WaitAction"), 3u) << at_once;
   const auto book = at_once.find("<Sequence name=\"(pick tiago book bedroom):0\">");
