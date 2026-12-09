@@ -54,6 +54,7 @@ public:
    *
    * The node is named "default" unless the options remap it (the name of the ComposableNode
    * does): its parameters (action_name, bt_xml_file, plugins...) come from the options too.
+   * It configures itself shortly after, as bt_action_node does; the executor activates it.
    *
    * @param[in] options Options of the node.
    */
@@ -166,6 +167,8 @@ protected:
 private:
   BTAction(const std::string & action, const rclcpp::NodeOptions & options);
 
+  // One-shot, only of the component: it configures the action
+  rclcpp::TimerBase::SharedPtr configure_timer_;
   BT::Tree tree_;
   BT::Blackboard::Ptr blackboard_;
   // Shared with other BTActions, if given
