@@ -31,7 +31,13 @@ using namespace std::chrono_literals;
 using std::placeholders::_1;
 
 ActionExecutorClient::ActionExecutorClient(const std::string & node_name)
-: CascadeLifecycleNode(node_name),
+: ActionExecutorClient(node_name, rclcpp::NodeOptions())
+{
+}
+
+ActionExecutorClient::ActionExecutorClient(
+  const std::string & node_name, const rclcpp::NodeOptions & options)
+: CascadeLifecycleNode(node_name, options),
   committed_(false)
 {
   declare_parameter<std::string>("action_name", "");

@@ -16,6 +16,7 @@ find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rclcpp_action REQUIRED)
 find_package(rclcpp_lifecycle REQUIRED)
+find_package(rclcpp_components REQUIRED)
 find_package(plansys2_executor REQUIRED)
 find_package(behaviortree_cpp REQUIRED)
 find_package(lifecycle_msgs REQUIRED)
@@ -37,6 +38,7 @@ target_link_libraries(${PROJECT_NAME}
   rclcpp::rclcpp
   rclcpp_action::rclcpp_action
   rclcpp_lifecycle::rclcpp_lifecycle
+  rclcpp_components::component
   PRIVATE
   ${std_msgs_TARGETS}
 )
@@ -53,6 +55,8 @@ target_link_libraries(bt_action_node
   rclcpp::rclcpp
   ${lifecycle_msgs_TARGETS}
 )
+
+rclcpp_components_register_nodes(${PROJECT_NAME} "plansys2::BTAction")
 
 install(DIRECTORY include/
   DESTINATION include/${PROJECT_NAME}

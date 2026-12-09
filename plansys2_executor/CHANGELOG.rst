@@ -2,6 +2,10 @@
 Changelog for package plansys2_executor
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Registered ``plansys2::ExecutorNode`` as a component, to load it in a container with other nodes. Added the ``ActionExecutorClient(node_name, options)`` constructor, so a performer can take the options of a component (intra-process communication, parameters, remaps).
+
 4.0.0 (2026-10-21)
 ------------------
 * One version for Humble, Jazzy, Kilted and Lyrical (`#509 <https://github.com/PlanSys2/ros2_planning_system/pull/509>`_)

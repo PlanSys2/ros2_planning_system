@@ -28,12 +28,23 @@
 #include "plansys2_bt_actions/BTAction.hpp"
 #include "plansys2_bt_actions/BTUtils.hpp"
 #include "plansys2_bt_actions/JSONUtils.hpp"
+#include "rclcpp_components/register_node_macro.hpp"
 
 namespace plansys2
 {
 
 BTAction::BTAction(const std::string & action)
-: ActionExecutorClient(action)
+: BTAction(action, rclcpp::NodeOptions())
+{
+}
+
+BTAction::BTAction(const rclcpp::NodeOptions & options)
+: BTAction("default", options)
+{
+}
+
+BTAction::BTAction(const std::string & action, const rclcpp::NodeOptions & options)
+: ActionExecutorClient(action, options)
 {
   declare_parameter<std::string>("bt_xml_file", "");
   declare_parameter<std::vector<std::string>>("plugins", std::vector<std::string>({}));
@@ -308,3 +319,6 @@ void BTAction::reset_groot_monitor()
 }
 
 }  // namespace plansys2
+
+// Loadable in a component container: one DDS participant for several nodes
+RCLCPP_COMPONENTS_REGISTER_NODE(plansys2::BTAction)

@@ -50,6 +50,16 @@ public:
   explicit BTAction(const std::string & action);
 
   /**
+   * @brief Constructor to load the BTAction in a component container.
+   *
+   * The node is named "default" unless the options remap it (the name of the ComposableNode
+   * does): its parameters (action_name, bt_xml_file, plugins...) come from the options too.
+   *
+   * @param[in] options Options of the node.
+   */
+  explicit BTAction(const rclcpp::NodeOptions & options);
+
+  /**
    * @brief Constructor for a BTAction that shares a blackboard with others (#315).
    *
    * The blackboard of its tree is a child of parent: as in BehaviorTree.CPP, keys starting
@@ -154,6 +164,8 @@ protected:
   BT::BehaviorTreeFactory factory_;
 
 private:
+  BTAction(const std::string & action, const rclcpp::NodeOptions & options);
+
   BT::Tree tree_;
   BT::Blackboard::Ptr blackboard_;
   // Shared with other BTActions, if given

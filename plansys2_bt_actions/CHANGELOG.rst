@@ -2,6 +2,10 @@
 Changelog for package plansys2_bt_actions
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Registered ``plansys2::BTAction`` as a component (``BTAction(const rclcpp::NodeOptions &)``, named ``default`` unless the ComposableNode renames it), to load the actions in a container with the rest of PlanSys2.
+
 4.0.0 (2026-10-21)
 ------------------
 * One version for Humble, Jazzy, Kilted and Lyrical (`#509 <https://github.com/PlanSys2/ros2_planning_system/pull/509>`_)
