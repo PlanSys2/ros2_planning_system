@@ -26,6 +26,7 @@
 
 #include "plansys2_core/ServiceCall.hpp"
 #include "plansys2_pddl_parser/Utils.hpp"
+#include "rclcpp_components/register_node_macro.hpp"
 
 std::vector<std::string> tokenize(const std::string & string, const std::string & delim)
 {
@@ -1393,3 +1394,6 @@ ProblemExpertNode::get_knowledge_as_msg() const
 }
 
 }  // namespace plansys2
+
+// Loadable in a component container: one DDS participant for several nodes
+RCLCPP_COMPONENTS_REGISTER_NODE(plansys2::ProblemExpertNode)

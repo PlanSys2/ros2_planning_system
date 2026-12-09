@@ -14,6 +14,7 @@
 
   <depend>rclcpp</depend>
   <depend>rclcpp_lifecycle</depend>
+  <depend>rclcpp_components</depend>
   <depend>ament_index_cpp</depend>
   <depend>plansys2_core</depend>
   <depend>plansys2_pddl_parser</depend>

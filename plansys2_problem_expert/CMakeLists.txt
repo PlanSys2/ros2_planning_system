@@ -13,6 +13,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rclcpp_lifecycle REQUIRED)
+find_package(rclcpp_components REQUIRED)
 find_package(plansys2_pddl_parser REQUIRED)
 find_package(plansys2_core REQUIRED)
 find_package(plansys2_msgs REQUIRED)
@@ -43,6 +44,7 @@ target_link_libraries(${PROJECT_NAME}
   rclcpp::rclcpp
   rclcpp_lifecycle::rclcpp_lifecycle
   pluginlib::pluginlib
+  rclcpp_components::component
   ${std_msgs_TARGETS}
 )
 
@@ -80,10 +82,12 @@ install(TARGETS problem_expert_node
 
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
+
   # Humble's uncrustify (0.72) formats otherwise than the newer one this code follows
   if("$ENV{ROS_DISTRO}" STREQUAL "humble")
     set(ament_cmake_uncrustify_FOUND TRUE)
   endif()
+
   ament_lint_auto_find_test_dependencies()
 
   find_package(ament_cmake_gtest REQUIRED)
@@ -98,6 +102,7 @@ ament_export_targets(export_${PROJECT_NAME})
 ament_export_dependencies(
   rclcpp
   rclcpp_lifecycle
+  rclcpp_components
   plansys2_pddl_parser
   ament_index_cpp
   plansys2_core
@@ -107,5 +112,7 @@ ament_export_dependencies(
   lifecycle_msgs
   pluginlib
 )
+
+rclcpp_components_register_nodes(${PROJECT_NAME} "plansys2::ProblemExpertNode")
 
 ament_package()

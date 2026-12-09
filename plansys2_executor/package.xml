@@ -20,6 +20,7 @@
   <depend>rclcpp_action</depend>
   <depend>action_msgs</depend>
   <depend>rclcpp_lifecycle</depend>
+  <depend>rclcpp_components</depend>
   <depend>lifecycle_msgs</depend>
   <depend version_gte="2.0.7">rclcpp_cascade_lifecycle</depend>
   <depend>ament_index_cpp</depend>

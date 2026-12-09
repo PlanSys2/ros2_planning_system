@@ -23,6 +23,7 @@
 #include "plansys2_core/Utils.hpp"
 #include "plansys2_domain_expert/DomainExpertNode.hpp"
 #include "plansys2_msgs/msg/node.hpp"
+#include "rclcpp_components/register_node_macro.hpp"
 
 namespace plansys2
 {
@@ -901,3 +902,6 @@ DomainExpertNode::change_domain_service_callback(
 }
 
 }  // namespace plansys2
+
+// Loadable in a component container: one DDS participant for several nodes
+RCLCPP_COMPONENTS_REGISTER_NODE(plansys2::DomainExpertNode)
