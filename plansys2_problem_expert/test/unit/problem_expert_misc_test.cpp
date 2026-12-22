@@ -15,6 +15,7 @@
 // Problem expert: goals after removing objects, derived predicates and subtypes, problems
 // added as a whole, action expressions, and the node's configuration, cleanup and topics
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <fstream>
