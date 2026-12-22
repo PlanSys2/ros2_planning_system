@@ -21,9 +21,13 @@
   <depend>lifecycle_msgs</depend>
 
   <exec_depend>launch_ros</exec_depend>
+  <!-- The composable bringup loads the components in one of its containers -->
+  <exec_depend>rclcpp_components</exec_depend>
+  <exec_depend>plansys2_bt_actions</exec_depend>
   <!-- The distributed bringup starts its lifecycle_manager -->
   <exec_depend>plansys2_lifecycle_manager</exec_depend>
 
+  <test_depend>action_msgs</test_depend>
   <test_depend>ament_cmake_ros</test_depend>
   <test_depend>ament_index_python</test_depend>
   <test_depend>ament_lint_auto</test_depend>

@@ -44,6 +44,22 @@ Please, cite us if you use PlanSys2 in your reseach:
 We want to invite you to contribute to this Open Source project !!
 
 
+## Loading PlanSys2 as components
+
+`DomainExpertNode`, `ProblemExpertNode`, `PlannerNode`, `ExecutorNode` and `BTAction` are ROS 2 components, so they can share one process (and one DDS participant):
+
+```bash
+ros2 launch plansys2_bringup plansys2_bringup_launch_composable.py model_file:=/path/to/domain.pddl
+# with a BTAction for the PDDL action 'move'
+ros2 launch plansys2_bringup plansys2_bringup_launch_composable.py model_file:=/path/to/domain.pddl action_name:=move bt_xml_file:=/path/to/move.xml
+```
+
+The lifecycle manager configures and activates them, as in the distributed bringup. A `BTAction` configures itself and the executor activates it.
+
+The launch file loads them with intra-process communication in `component_container --executor-type multi-threaded`, which needs ROS 2 Lyrical or newer. The container needs more than one thread: the nodes call each other while they are inside their callbacks, so with a single thread a node that waits for another one blocks the thread that has to answer (with `validate_using_planner_node` the domain expert never configures), and a long planning request stalls every node.
+
+To load them in your own container, name each node as above (`domain_expert`, `problem_expert`, `planner`, `executor`), so that the parameters file and the lifecycle manager find them.
+
 **Visit the [Web Page](https://plansys2.github.io) for tutorials, videos and more!!**
 
 
