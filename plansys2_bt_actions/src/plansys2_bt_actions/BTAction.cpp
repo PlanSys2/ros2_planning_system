@@ -28,6 +28,7 @@
 #include "plansys2_bt_actions/BTAction.hpp"
 #include "plansys2_bt_actions/BTUtils.hpp"
 #include "plansys2_bt_actions/JSONUtils.hpp"
+#include "lifecycle_msgs/msg/state.hpp"
 #include "lifecycle_msgs/msg/transition.hpp"
 #include "rclcpp_components/register_node_macro.hpp"
 
@@ -48,7 +49,17 @@ BTAction::BTAction(const rclcpp::NodeOptions & options)
   configure_timer_ = create_wall_timer(
     std::chrono::milliseconds(100), [this]() {
       configure_timer_->cancel();
-      trigger_transition(lifecycle_msgs::msg::Transition::TRANSITION_CONFIGURE);
+      const auto & state = trigger_transition(
+        lifecycle_msgs::msg::Transition::TRANSITION_CONFIGURE);
+      if (state.id() != lifecycle_msgs::msg::State::PRIMARY_STATE_INACTIVE) {
+        RCLCPP_ERROR(
+          get_logger(), "The BTAction component failed to configure and is %s: it will not run "
+          "any action. Check its parameters (action_name, bt_xml_file, plugins)",
+          state.label().c_str());
+      } else if (bt_xml_file_.empty()) {
+        // It configures without it, and only fails later, when a plan activates it
+        RCLCPP_ERROR(get_logger(), "bt_xml_file is not set: the BTAction cannot run its action");
+      }
     });
 }
 
