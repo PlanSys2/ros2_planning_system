@@ -211,7 +211,6 @@ pluginlib_export_plugin_description_file(rqt_gui "plugin_performers.xml")
 pluginlib_export_plugin_description_file(rqt_gui "plugin_plan.xml")
 ament_export_targets(rqt_plansys2)
 ament_export_dependencies(
-  Qt${qt_gui_cpp_USE_QT_MAJOR_VERSION}
   rclcpp
   plansys2_msgs
   qt_gui_cpp
@@ -220,4 +219,5 @@ ament_export_dependencies(
   plansys2_pddl_parser
 )
 
-ament_package()
+# Qt needs its components named: the extras find the Widgets of the Qt this was built with
+ament_package(CONFIG_EXTRAS "cmake/plansys2_tools-extras.cmake.in")
