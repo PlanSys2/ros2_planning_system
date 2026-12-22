@@ -61,6 +61,7 @@
 #include "plansys2_executor/behavior_tree/apply_atend_effect_node.hpp"
 #include "plansys2_executor/BTUtils.hpp"
 #include "plansys2_executor/JSONUtils.hpp"
+#include "rclcpp_components/register_node_macro.hpp"
 
 namespace plansys2
 {
@@ -2000,3 +2001,6 @@ ExecutorNode::action_time_precision()
 }
 
 }  // namespace plansys2
+
+// Loadable in a component container: one DDS participant for several nodes
+RCLCPP_COMPONENTS_REGISTER_NODE(plansys2::ExecutorNode)

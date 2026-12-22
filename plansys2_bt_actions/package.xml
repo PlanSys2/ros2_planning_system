@@ -15,6 +15,7 @@
   <depend>rclcpp</depend>
   <depend>rclcpp_action</depend>
   <depend>rclcpp_lifecycle</depend>
+  <depend>rclcpp_components</depend>
   <depend>plansys2_executor</depend>
   <depend>behaviortree_cpp</depend>
   <depend>lifecycle_msgs</depend>

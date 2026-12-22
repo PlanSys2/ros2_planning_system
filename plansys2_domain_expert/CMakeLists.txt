@@ -13,6 +13,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rclcpp_lifecycle REQUIRED)
+find_package(rclcpp_components REQUIRED)
 find_package(plansys2_pddl_parser REQUIRED)
 find_package(plansys2_msgs REQUIRED)
 find_package(plansys2_core REQUIRED)
@@ -40,6 +41,7 @@ target_link_libraries(${PROJECT_NAME}
   rclcpp_lifecycle::rclcpp_lifecycle
   ${std_msgs_TARGETS}
   PRIVATE
+  rclcpp_components::component
   kairos::kairos
 )
 
@@ -103,5 +105,7 @@ ament_export_dependencies(
   kairos
   std_msgs
 )
+
+rclcpp_components_register_nodes(${PROJECT_NAME} "plansys2::DomainExpertNode")
 
 ament_package()

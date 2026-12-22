@@ -29,6 +29,7 @@
 #include "plansys2_pddl_parser/Instance.hpp"
 
 #include "lifecycle_msgs/msg/state.hpp"
+#include "rclcpp_components/register_node_macro.hpp"
 
 using namespace std::chrono_literals;
 
@@ -398,3 +399,6 @@ PlannerNode::validate_domain_service_callback(
 }
 
 }  // namespace plansys2
+
+// Loadable in a component container: one DDS participant for several nodes
+RCLCPP_COMPONENTS_REGISTER_NODE(plansys2::PlannerNode)

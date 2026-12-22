@@ -13,6 +13,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rclcpp_lifecycle REQUIRED)
+find_package(rclcpp_components REQUIRED)
 find_package(plansys2_pddl_parser REQUIRED)
 find_package(plansys2_core REQUIRED)
 find_package(plansys2_msgs REQUIRED)
@@ -44,6 +45,8 @@ target_link_libraries(${PROJECT_NAME}
   rclcpp_lifecycle::rclcpp_lifecycle
   pluginlib::pluginlib
   ${std_msgs_TARGETS}
+  PRIVATE
+  rclcpp_components::component
 )
 
 add_executable(problem_expert_node
@@ -107,5 +110,7 @@ ament_export_dependencies(
   lifecycle_msgs
   pluginlib
 )
+
+rclcpp_components_register_nodes(${PROJECT_NAME} "plansys2::ProblemExpertNode")
 
 ament_package()

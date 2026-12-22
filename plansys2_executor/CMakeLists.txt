@@ -18,6 +18,7 @@ find_package(rclcpp REQUIRED)
 find_package(rclcpp_action REQUIRED)
 find_package(action_msgs REQUIRED)
 find_package(rclcpp_lifecycle REQUIRED)
+find_package(rclcpp_components REQUIRED)
 find_package(lifecycle_msgs REQUIRED)
 find_package(rclcpp_cascade_lifecycle REQUIRED)
 find_package(ament_index_cpp REQUIRED)
@@ -80,6 +81,7 @@ target_link_libraries(${PROJECT_NAME}
   ${std_msgs_TARGETS}
   ${std_srvs_TARGETS}
   PRIVATE
+  rclcpp_components::component
   ament_index_cpp::ament_index_cpp
 )
 
@@ -201,4 +203,6 @@ ament_export_dependencies(
   std_msgs
   std_srvs
 )
+rclcpp_components_register_nodes(${PROJECT_NAME} "plansys2::ExecutorNode")
+
 ament_package()

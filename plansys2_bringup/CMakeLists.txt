@@ -50,6 +50,7 @@ if(BUILD_TESTING)
   add_launch_test(test/test_bringup_problem_file.py TIMEOUT 300 ${isolated})
   add_launch_test(test/test_distributed_bt_files.py TIMEOUT 120 ${isolated})
   add_launch_test(test/test_monolithic_groot.py TIMEOUT 120 ${isolated})
+  add_launch_test(test/test_composable_bringup.py TIMEOUT 240 ${isolated})
 endif()
 
 install(DIRECTORY launch params

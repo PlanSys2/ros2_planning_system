@@ -68,6 +68,17 @@ public:
   explicit ActionExecutorClient(const std::string & node_name);
 
   /**
+   * @brief Constructor for the ActionExecutorClient with the options of the node.
+   *
+   * It lets the node be loaded in a component container (intra-process communication,
+   * parameters and remaps from the options).
+   *
+   * @param[in] node_name Name for the ROS node.
+   * @param[in] options Options of the node.
+   */
+  ActionExecutorClient(const std::string & node_name, const rclcpp::NodeOptions & options);
+
+  /**
    * @brief Constructor for the ActionExecutorClient.
    *
    * @param[in] node_name Name for the ROS node.

@@ -2,6 +2,10 @@
 Changelog for package plansys2_bringup
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Added ``plansys2_bringup_launch_composable.py``, which loads PlanSys2 (and optionally a ``BTAction``) as components in a multi-threaded container with intra-process communication, and a test that plans and executes with it.
+
 4.0.0 (2026-10-21)
 ------------------
 * One version for Humble, Jazzy, Kilted and Lyrical (`#509 <https://github.com/PlanSys2/ros2_planning_system/pull/509>`_)
