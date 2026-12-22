@@ -13,6 +13,7 @@
 // limitations under the License.
 #pragma once
 
+#include <algorithm>
 #include <memory>
 #include <set>
 #include <stdexcept>
