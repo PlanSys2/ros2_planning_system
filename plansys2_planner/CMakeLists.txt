@@ -43,8 +43,8 @@ target_link_libraries(${PROJECT_NAME}
   pluginlib::pluginlib
   rclcpp::rclcpp
   rclcpp_lifecycle::rclcpp_lifecycle
-  rclcpp_components::component
   PRIVATE
+  rclcpp_components::component
 )
 target_compile_definitions(${PROJECT_NAME} PUBLIC "PLUGINLIB__DISABLE_BOOST_FUNCTIONS")
 
@@ -102,7 +102,6 @@ ament_export_targets(export_${PROJECT_NAME})
 ament_export_dependencies(
   rclcpp
   rclcpp_lifecycle
-  rclcpp_components
   plansys2_core
   plansys2_pddl_parser
   ament_index_cpp

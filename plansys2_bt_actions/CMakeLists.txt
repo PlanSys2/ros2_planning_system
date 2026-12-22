@@ -38,8 +38,8 @@ target_link_libraries(${PROJECT_NAME}
   rclcpp::rclcpp
   rclcpp_action::rclcpp_action
   rclcpp_lifecycle::rclcpp_lifecycle
-  rclcpp_components::component
   PRIVATE
+  rclcpp_components::component
   ${std_msgs_TARGETS}
 )
 

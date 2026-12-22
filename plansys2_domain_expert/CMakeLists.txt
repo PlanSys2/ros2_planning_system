@@ -39,9 +39,9 @@ target_link_libraries(${PROJECT_NAME}
   plansys2_pddl_parser::plansys2_pddl_parser
   rclcpp::rclcpp
   rclcpp_lifecycle::rclcpp_lifecycle
-  rclcpp_components::component
   ${std_msgs_TARGETS}
   PRIVATE
+  rclcpp_components::component
   kairos::kairos
 )
 
@@ -98,7 +98,6 @@ ament_export_targets(export_${PROJECT_NAME})
 ament_export_dependencies(
   rclcpp
   rclcpp_lifecycle
-  rclcpp_components
   plansys2_pddl_parser
   ament_index_cpp
   plansys2_msgs

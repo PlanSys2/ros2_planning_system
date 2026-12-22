@@ -44,8 +44,9 @@ target_link_libraries(${PROJECT_NAME}
   rclcpp::rclcpp
   rclcpp_lifecycle::rclcpp_lifecycle
   pluginlib::pluginlib
-  rclcpp_components::component
   ${std_msgs_TARGETS}
+  PRIVATE
+  rclcpp_components::component
 )
 
 add_executable(problem_expert_node
@@ -82,12 +83,10 @@ install(TARGETS problem_expert_node
 
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
-
   # Humble's uncrustify (0.72) formats otherwise than the newer one this code follows
   if("$ENV{ROS_DISTRO}" STREQUAL "humble")
     set(ament_cmake_uncrustify_FOUND TRUE)
   endif()
-
   ament_lint_auto_find_test_dependencies()
 
   find_package(ament_cmake_gtest REQUIRED)
@@ -102,7 +101,6 @@ ament_export_targets(export_${PROJECT_NAME})
 ament_export_dependencies(
   rclcpp
   rclcpp_lifecycle
-  rclcpp_components
   plansys2_pddl_parser
   ament_index_cpp
   plansys2_core

@@ -78,10 +78,10 @@ target_link_libraries(${PROJECT_NAME}
   rclcpp_action::rclcpp_action
   rclcpp_cascade_lifecycle::rclcpp_cascade_lifecycle
   rclcpp_lifecycle::rclcpp_lifecycle
-  rclcpp_components::component
   ${std_msgs_TARGETS}
   ${std_srvs_TARGETS}
   PRIVATE
+  rclcpp_components::component
   ament_index_cpp::ament_index_cpp
 )
 
@@ -187,7 +187,6 @@ ament_export_dependencies(
   Eigen3
   rclcpp
   rclcpp_lifecycle
-  rclcpp_components
   lifecycle_msgs
   rclcpp_cascade_lifecycle
   rclcpp_action
