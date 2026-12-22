@@ -21,6 +21,10 @@
   <depend>plansys2_core</depend>
   <depend>std_msgs</depend>
   <depend>lifecycle_msgs</depend>
+
+  <!-- The launch files -->
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
   <depend>pluginlib</depend>
 
   <test_depend>ament_lint_common</test_depend>

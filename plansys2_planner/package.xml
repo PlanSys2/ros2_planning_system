@@ -25,6 +25,9 @@
 
   <!-- The solver when none is configured, loaded as a plugin -->
   <exec_depend>plansys2_kairos_plan_solver</exec_depend>
+  <!-- The launch files -->
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
 
   <test_depend>ament_lint_common</test_depend>
   <test_depend>plansys2_popf_plan_solver</test_depend>

@@ -2,6 +2,10 @@
 Changelog for package plansys2_core
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* ``State.cpp`` includes ``<algorithm>``: it no longer built in Rolling (``'reverse' is not a member of 'std'``)
+
 4.0.0 (2026-10-21)
 ------------------
 * One version for Humble, Jazzy, Kilted and Lyrical (`#509 <https://github.com/PlanSys2/ros2_planning_system/pull/509>`_)

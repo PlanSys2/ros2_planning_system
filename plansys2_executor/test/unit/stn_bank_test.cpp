@@ -15,6 +15,7 @@
 // The orders the STN of a plan of the bank has to keep, whatever the performers take: the
 // executor runs actions as soon as their parents allow it
 
+#include <algorithm>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
