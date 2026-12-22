@@ -33,6 +33,11 @@
   <depend>behaviortree_cpp</depend>
   <depend>std_msgs</depend>
   <depend>std_srvs</depend>
+
+  <!-- The launch files -->
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
   
 
   <test_depend>plansys2_popf_plan_solver</test_depend>

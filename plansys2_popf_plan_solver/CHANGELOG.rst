@@ -2,6 +2,10 @@
 Changelog for package plansys2_popf_plan_solver
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Declared ``plansys2_msgs``, which the solver and its header use, instead of taking it through ``plansys2_core`` (`#528 <https://github.com/PlanSys2/ros2_planning_system/issues/528>`_)
+
 4.0.0 (2026-10-21)
 ------------------
 * One version for Humble, Jazzy, Kilted and Lyrical (`#509 <https://github.com/PlanSys2/ros2_planning_system/pull/509>`_)

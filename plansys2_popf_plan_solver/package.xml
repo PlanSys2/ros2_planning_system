@@ -15,6 +15,7 @@
   <depend>rclcpp</depend>
 
   <depend>plansys2_core</depend>
+  <depend>plansys2_msgs</depend>
   <depend>pluginlib</depend>
   <depend>ament_index_cpp</depend>
 
